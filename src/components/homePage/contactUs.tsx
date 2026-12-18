@@ -12,9 +12,12 @@ import {
   MessageCircle,
   Clock,
 } from "lucide-react";
+import { FaFacebook, FaInstagram, FaLinkedin} from "react-icons/fa";
+import { BsYoutube } from "react-icons/bs";
 
 export default function ContactSection() {
   const [loading, setLoading] = useState(false);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -88,9 +91,30 @@ export default function ContactSection() {
         {/* Contact Content */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
 
-          {/* Contact Information */}
-          <div className="space-y-8">
+          {/* Left Side - Contact Information */}
+          <div className="space-y-8 lg:border-r lg:border-red-200 lg:pr-10">
 
+            {/* Brand Logo */}
+            <div className="flex items-center gap-3">
+              <div className="w-14 h-14 bg-red-600 rounded-2xl flex items-center justify-center shadow-lg shadow-red-200">
+                <Heart
+                  size={30}
+                  className="text-white"
+                  fill="white"
+                />
+              </div>
+
+              <div>
+                <h2 className="text-2xl font-extrabold text-gray-900">
+                  Blood<span className="text-red-600">Connect</span>
+                </h2>
+                <p className="text-sm text-gray-500">
+                  Donate Blood, Save Lives
+                </p>
+              </div>
+            </div>
+
+            {/* Introduction */}
             <div>
               <h3 className="text-2xl font-bold text-gray-900 mb-3">
                 Let&apos;s Save Lives Together
@@ -110,7 +134,9 @@ export default function ContactSection() {
               </div>
 
               <div>
-                <h4 className="font-bold text-gray-900">Phone Number</h4>
+                <h4 className="font-bold text-gray-900">
+                  Phone Number
+                </h4>
                 <p className="text-gray-600">+880 1234 567890</p>
                 <p className="text-sm text-gray-400">
                   Available 9 AM - 9 PM
@@ -125,8 +151,12 @@ export default function ContactSection() {
               </div>
 
               <div>
-                <h4 className="font-bold text-gray-900">Email Address</h4>
-                <p className="text-gray-600">info@blooddonate.org</p>
+                <h4 className="font-bold text-gray-900">
+                  Email Address
+                </h4>
+                <p className="text-gray-600">
+                  info@blooddonate.org
+                </p>
                 <p className="text-sm text-gray-400">
                   We reply within 24 hours
                 </p>
@@ -140,7 +170,9 @@ export default function ContactSection() {
               </div>
 
               <div>
-                <h4 className="font-bold text-gray-900">Our Location</h4>
+                <h4 className="font-bold text-gray-900">
+                  Our Location
+                </h4>
                 <p className="text-gray-600">
                   Dhaka, Bangladesh
                 </p>
@@ -157,7 +189,9 @@ export default function ContactSection() {
               </div>
 
               <div>
-                <h4 className="font-bold text-gray-900">Working Hours</h4>
+                <h4 className="font-bold text-gray-900">
+                  Working Hours
+                </h4>
                 <p className="text-gray-600">
                   Saturday - Thursday
                 </p>
@@ -167,10 +201,84 @@ export default function ContactSection() {
               </div>
             </div>
 
+            {/* Social Media */}
+            <div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">
+                Connect With Us
+              </h3>
+
+              <p className="text-gray-500 text-sm mb-5">
+                Follow us on social media and help us spread
+                awareness about blood donation.
+              </p>
+
+              <div className="flex flex-wrap gap-3">
+
+                {/* Facebook */}
+                <a
+                  href="https://facebook.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all duration-300"
+                >
+                  <FaFacebook size={21} />
+                </a>
+
+                {/* Instagram */}
+                <a
+                  href="https://instagram.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="w-11 h-11 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center hover:bg-pink-600 hover:text-white transition-all duration-300"
+                >
+                  <span className="text-2xl font-bold"><FaInstagram /></span>
+                </a>
+
+                {/* Twitter / X */}
+                <a
+                  href="https://x.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="X"
+                  className="w-11 h-11 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center hover:bg-gray-900 hover:text-white transition-all duration-300"
+                >
+                  <span className="text-lg font-bold">𝕏</span>
+                </a>
+
+                {/* YouTube */}
+                <a
+                  href="https://youtube.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  className="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-600 hover:text-white transition-all duration-300"
+                >
+                  <BsYoutube size={21} />
+                </a>
+
+                {/* LinkedIn */}
+                <a
+                  href="https://linkedin.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn"
+                  className="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center hover:bg-sky-600 hover:text-white transition-all duration-300"
+                >
+                  <FaLinkedin size={21} />
+                </a>
+
+                
+
+              </div>
+            </div>
+
             {/* CTA */}
             <div className="bg-red-600 rounded-2xl p-7 text-white">
               <div className="flex items-center gap-3 mb-3">
                 <Heart size={26} fill="white" />
+
                 <h3 className="text-xl font-bold">
                   Donate Blood, Save Lives
                 </h3>
@@ -190,13 +298,14 @@ export default function ContactSection() {
             </div>
           </div>
 
-          {/* Contact Form */}
+          {/* Right Side - Contact Form */}
           <div className="bg-white p-6 md:p-10 rounded-3xl shadow-xl shadow-red-100/60 border border-red-100">
 
             <div className="mb-8">
               <h3 className="text-2xl font-bold text-gray-900">
                 Send Us a Message
               </h3>
+
               <p className="text-gray-500 mt-2">
                 Fill out the form and we will get back to you soon.
               </p>
@@ -309,7 +418,7 @@ export default function ContactSection() {
                 </div>
               </div>
 
-              {/* Submit */}
+              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={loading}
@@ -325,6 +434,7 @@ export default function ContactSection() {
 
         {/* Bottom Banner */}
         <div className="mt-16 bg-red-50 border border-red-100 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-5">
+
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center text-red-600">
               <Heart size={28} fill="currentColor" />
@@ -334,6 +444,7 @@ export default function ContactSection() {
               <h3 className="text-xl font-bold text-gray-900">
                 Every Drop Counts!
               </h3>
+
               <p className="text-gray-600">
                 Together, we can make a difference.
               </p>
