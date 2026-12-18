@@ -57,7 +57,7 @@ export default function Navbar() {
           </Link>
 
           <Link
-            href="/register"
+            href="/registration"
             className="rounded-2xl border-2 border-rose-600 px-6 py-3 font-bold text-rose-600 transition hover:bg-rose-50"
           >
             Registration
