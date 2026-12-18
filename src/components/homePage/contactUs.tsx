@@ -1,0 +1,354 @@
+
+"use client";
+
+import { useState } from "react";
+import {
+  Heart,
+  Phone,
+  Mail,
+  MapPin,
+  Send,
+  User,
+  MessageCircle,
+  Clock,
+} from "lucide-react";
+
+export default function ContactSection() {
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    subject: "",
+    message: "",
+  });
+
+  const handleChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      // Connect your backend API here
+      console.log("Contact Form:", formData);
+
+      alert("Your message has been submitted successfully!");
+
+      setFormData({
+        name: "",
+        email: "",
+        phone: "",
+        subject: "",
+        message: "",
+      });
+    } catch (error) {
+      console.error(error);
+      alert("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <section
+      id="contact"
+      className="bg-gradient-to-b from-red-50 to-white py-20 px-4"
+    >
+      <div className="max-w-7xl mx-auto">
+
+        {/* Section Heading */}
+        <div className="text-center mb-14">
+          <span className="inline-flex items-center gap-2 bg-red-100 text-red-600 px-5 py-2 rounded-full text-sm font-semibold">
+            <Heart size={17} fill="currentColor" />
+            Get In Touch
+          </span>
+
+          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mt-5">
+            Contact <span className="text-red-600">Us</span>
+          </h2>
+
+          <p className="text-gray-600 mt-4 max-w-xl mx-auto">
+            Have questions, want to donate blood, or need help?
+            We are always here to help you.
+          </p>
+
+          <div className="w-20 h-1 bg-red-600 rounded-full mx-auto mt-6" />
+        </div>
+
+        {/* Contact Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+
+          {/* Contact Information */}
+          <div className="space-y-8">
+
+            <div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">
+                Let&apos;s Save Lives Together
+              </h3>
+
+              <p className="text-gray-600 leading-7">
+                Your message matters to us. Whether you want to
+                become a donor, request blood, or ask a question,
+                feel free to contact our team.
+              </p>
+            </div>
+
+            {/* Phone */}
+            <div className="flex items-center gap-5">
+              <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <Phone size={24} />
+              </div>
+
+              <div>
+                <h4 className="font-bold text-gray-900">Phone Number</h4>
+                <p className="text-gray-600">+880 1234 567890</p>
+                <p className="text-sm text-gray-400">
+                  Available 9 AM - 9 PM
+                </p>
+              </div>
+            </div>
+
+            {/* Email */}
+            <div className="flex items-center gap-5">
+              <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <Mail size={24} />
+              </div>
+
+              <div>
+                <h4 className="font-bold text-gray-900">Email Address</h4>
+                <p className="text-gray-600">info@blooddonate.org</p>
+                <p className="text-sm text-gray-400">
+                  We reply within 24 hours
+                </p>
+              </div>
+            </div>
+
+            {/* Location */}
+            <div className="flex items-center gap-5">
+              <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <MapPin size={24} />
+              </div>
+
+              <div>
+                <h4 className="font-bold text-gray-900">Our Location</h4>
+                <p className="text-gray-600">
+                  Dhaka, Bangladesh
+                </p>
+                <p className="text-sm text-gray-400">
+                  Bangladesh
+                </p>
+              </div>
+            </div>
+
+            {/* Working Hours */}
+            <div className="flex items-center gap-5">
+              <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <Clock size={24} />
+              </div>
+
+              <div>
+                <h4 className="font-bold text-gray-900">Working Hours</h4>
+                <p className="text-gray-600">
+                  Saturday - Thursday
+                </p>
+                <p className="text-sm text-gray-400">
+                  9:00 AM - 9:00 PM
+                </p>
+              </div>
+            </div>
+
+            {/* CTA */}
+            <div className="bg-red-600 rounded-2xl p-7 text-white">
+              <div className="flex items-center gap-3 mb-3">
+                <Heart size={26} fill="white" />
+                <h3 className="text-xl font-bold">
+                  Donate Blood, Save Lives
+                </h3>
+              </div>
+
+              <p className="text-red-100 mb-5">
+                A single donation can make a huge difference
+                in someone&apos;s life.
+              </p>
+
+              <a
+                href="/register"
+                className="inline-flex items-center gap-2 bg-white text-red-600 px-6 py-3 rounded-xl font-semibold hover:bg-red-50 transition"
+              >
+                Become a Donor <Send size={17} />
+              </a>
+            </div>
+          </div>
+
+          {/* Contact Form */}
+          <div className="bg-white p-6 md:p-10 rounded-3xl shadow-xl shadow-red-100/60 border border-red-100">
+
+            <div className="mb-8">
+              <h3 className="text-2xl font-bold text-gray-900">
+                Send Us a Message
+              </h3>
+              <p className="text-gray-500 mt-2">
+                Fill out the form and we will get back to you soon.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+
+              {/* Name */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Your Name *
+                </label>
+
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={19} />
+
+                  <input
+                    type="text"
+                    name="name"
+                    required
+                    value={formData.name}
+                    onChange={handleChange}
+                    placeholder="Enter your full name"
+                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
+                  />
+                </div>
+              </div>
+
+              {/* Email */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Email Address *
+                </label>
+
+                <div className="relative">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={19} />
+
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="Enter your email"
+                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
+                  />
+                </div>
+              </div>
+
+              {/* Phone */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Phone Number
+                </label>
+
+                <div className="relative">
+                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={19} />
+
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="Enter your phone number"
+                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
+                  />
+                </div>
+              </div>
+
+              {/* Subject */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Subject *
+                </label>
+
+                <select
+                  name="subject"
+                  required
+                  value={formData.subject}
+                  onChange={handleChange}
+                  className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-white outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
+                >
+                  <option value="">Select a subject</option>
+                  <option value="Blood Donation">Blood Donation</option>
+                  <option value="Blood Request">Blood Request</option>
+                  <option value="Become a Donor">Become a Donor</option>
+                  <option value="Partnership">Partnership</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              {/* Message */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Your Message *
+                </label>
+
+                <div className="relative">
+                  <MessageCircle className="absolute left-4 top-4 text-gray-400" size={19} />
+
+                  <textarea
+                    name="message"
+                    required
+                    rows={5}
+                    value={formData.message}
+                    onChange={handleChange}
+                    placeholder="Write your message here..."
+                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none resize-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
+                  />
+                </div>
+              </div>
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full flex items-center justify-center gap-3 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-4 rounded-xl transition duration-300 shadow-lg shadow-red-200"
+              >
+                {loading ? "Sending..." : "Send Message"}
+                {!loading && <Send size={19} />}
+              </button>
+
+            </form>
+          </div>
+        </div>
+
+        {/* Bottom Banner */}
+        <div className="mt-16 bg-red-50 border border-red-100 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center text-red-600">
+              <Heart size={28} fill="currentColor" />
+            </div>
+
+            <div>
+              <h3 className="text-xl font-bold text-gray-900">
+                Every Drop Counts!
+              </h3>
+              <p className="text-gray-600">
+                Together, we can make a difference.
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="/register"
+            className="bg-red-600 hover:bg-red-700 text-white px-7 py-3 rounded-xl font-semibold transition"
+          >
+            Join Our Community
+          </a>
+        </div>
+
+      </div>
+    </section>
+  );
+}
