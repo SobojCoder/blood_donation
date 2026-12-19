@@ -20,6 +20,7 @@ export const auth = betterAuth({
   }, 
   user: {
     additionalFields: {
+      role: { type: "string", required: false, defaultValue: "donor" },
       bloodGroup: { type: "string", required: false },
       district: { type: "string", required: false },
       upazila: { type: "string", required: false },

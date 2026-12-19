@@ -15,42 +15,11 @@ import {
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth/auth-client";
+import { isDashboardRole } from "@/lib/dashboard";
+import UserAvatar from "@/components/user-avatar";
 
 const menuItemClass =
   "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 outline-none transition hover:bg-rose-50 hover:text-rose-600 data-highlighted:bg-rose-50 data-highlighted:text-rose-600";
-
-function UserAvatar({
-  name,
-  image,
-}: {
-  name: string;
-  image?: string | null;
-}) {
-  const initials =
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "U";
-
-  if (image) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- avatar can be a data URL or an external provider URL
-      <img
-        src={image}
-        alt={name}
-        className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-rose-100"
-      />
-    );
-  }
-
-  return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-600 text-base font-bold text-white ring-2 ring-rose-100">
-      {initials}
-    </span>
-  );
-}
 
 export default function Navbar() {
   const router = useRouter();
@@ -83,6 +52,9 @@ export default function Navbar() {
   }
 
   const user = session?.user;
+  const dashboardHref = `/dashboard/${
+    isDashboardRole(user?.role) ? user.role : "donor"
+  }`;
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-100 bg-white">
@@ -184,7 +156,7 @@ export default function Navbar() {
                     </BaseMenu.LinkItem>
 
                     <BaseMenu.LinkItem
-                      render={<Link href="/dashboard" />}
+                      render={<Link href={dashboardHref} />}
                       closeOnClick
                       className={menuItemClass}
                     >
@@ -286,7 +258,7 @@ export default function Navbar() {
                   Profile
                 </Link>
                 <Link
-                  href="/dashboard"
+                  href={dashboardHref}
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-2.5 rounded-xl px-4 py-3 font-semibold text-gray-700 transition hover:bg-rose-50 hover:text-rose-600"
                 >
