@@ -13,6 +13,11 @@ import {
 import { BsYoutube } from "react-icons/bs";
 import { FaFacebook, FaInstagram } from "react-icons/fa6";
 
+async function CopyrightYear() {
+  "use cache";
+  return new Date().getFullYear();
+}
+
 export default function Footer() {
   return (
     <footer className="bg-gray-950 text-white">
@@ -227,7 +232,7 @@ export default function Footer() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-5 text-sm text-gray-500">
 
           <p className="text-center md:text-left">
-            © {new Date().getFullYear()} BloodConnect. All rights reserved.
+            © <CopyrightYear /> BloodConnect. All rights reserved.
           </p>
 
           <div className="flex items-center gap-2">

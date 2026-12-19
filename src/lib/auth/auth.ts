@@ -18,4 +18,11 @@ export const auth = betterAuth({
       clientSecret: process.env.GITHUB_CLIENT_SECRET as string, 
     }, 
   }, 
+  user: {
+    additionalFields: {
+      bloodGroup: { type: "string", required: false },
+      district: { type: "string", required: false },
+      upazila: { type: "string", required: false },
+    },
+  },
 });
