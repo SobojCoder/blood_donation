@@ -92,7 +92,7 @@ export default function Navbar() {
         {/* Desktop Buttons */}
         <div className="hidden items-center gap-3 lg:flex">
           <Link
-            href="/donate"
+            href="/dashboard/donor/create-donation-request"
             className="flex items-center gap-2 rounded-2xl bg-rose-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-rose-200 transition hover:-translate-y-0.5 hover:bg-rose-700"
           >
             <Droplet size={19} fill="white" />

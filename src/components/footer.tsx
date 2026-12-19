@@ -9,82 +9,98 @@ import {
   Droplet,
   Clock,
   HeartHandshake,
+  ShieldCheck,
 } from "lucide-react";
 import { BsYoutube } from "react-icons/bs";
-import { FaFacebook, FaInstagram } from "react-icons/fa6";
-
-async function CopyrightYear() {
-  "use cache";
-  return new Date().getFullYear();
-}
+import { FaFacebookF, FaInstagram } from "react-icons/fa6";
 
 export default function Footer() {
+  const currentYear = new Date().getFullYear();
+
   return (
-    <footer className="bg-gray-950 text-white">
+    <footer className="relative overflow-hidden bg-[#090D18] text-white">
 
-      {/* CTA Section */}
-      <div className="max-w-7xl mx-auto px-4 pt-16">
-        <div className="bg-red-600 rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-6">
+      {/* Top CTA Section */}
+      <div className="mx-auto max-w-7xl px-5 pt-16">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-red-700 via-rose-600 to-red-500 px-7 py-10 md:px-12 md:py-12">
 
-          <div className="text-center md:text-left">
-            <div className="flex items-center justify-center md:justify-start gap-2 mb-3">
-              <Heart size={22} fill="white" />
-              <span className="text-red-100 font-semibold">
+          {/* Background Decoration */}
+          <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full border-[35px] border-white/10" />
+          <div className="absolute -bottom-28 right-40 h-64 w-64 rounded-full border-[35px] border-white/10" />
+
+          <div className="relative z-10 flex flex-col items-center justify-between gap-8 md:flex-row">
+
+            <div className="max-w-xl text-center md:text-left">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-red-50">
+                <Heart size={16} fill="currentColor" />
                 Be Someone&apos;s Hero
-              </span>
+              </div>
+
+              <h2 className="text-3xl font-extrabold leading-tight md:text-4xl">
+                A Single Donation Can
+                <br className="hidden md:block" />
+                Save Someone&apos;s Life.
+              </h2>
+
+              <p className="mt-4 text-sm leading-7 text-red-100 md:text-base">
+                Your little contribution can bring a big change.
+                Join our community and become a life-saving hero.
+              </p>
             </div>
 
-            <h2 className="text-2xl md:text-3xl font-bold">
-              Your Blood Can Save a Life!
-            </h2>
+            <Link
+              href="/registration"
+              className="inline-flex shrink-0 items-center gap-3 rounded-xl bg-white px-7 py-4 font-bold text-red-600 shadow-xl transition duration-300 hover:-translate-y-1 hover:bg-red-50"
+            >
+              Become a Donor
+              <ArrowRight size={19} />
+            </Link>
 
-            <p className="text-red-100 mt-2">
-              Join our community and become a life-saving blood donor.
-            </p>
           </div>
-
-          <Link
-            href="/register"
-            className="inline-flex items-center gap-2 bg-white text-red-600 px-7 py-3.5 rounded-xl font-bold hover:bg-red-50 transition shrink-0"
-          >
-            Become a Donor
-            <ArrowRight size={18} />
-          </Link>
         </div>
       </div>
 
       {/* Main Footer */}
-      <div className="max-w-7xl mx-auto px-4 pt-16 pb-10">
+      <div className="mx-auto max-w-7xl px-5 pb-8 pt-16">
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12">
+        <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
 
-          {/* Brand */}
+          {/* Brand Section */}
           <div>
-            <Link href="/" className="inline-flex items-center gap-2 mb-5">
-              <div className="w-11 h-11 bg-red-600 rounded-xl flex items-center justify-center">
-                <Droplet size={27} fill="white" />
+            <Link href="/" className="mb-6 inline-flex items-center gap-3">
+
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-red-500 to-rose-700 shadow-lg shadow-red-500/20">
+                <Droplet size={29} fill="white" strokeWidth={1.5} />
               </div>
 
-              <span className="text-2xl font-bold">
-                Blood<span className="text-red-500">Connect</span>
-              </span>
+              <div>
+                <h2 className="text-2xl font-extrabold tracking-tight">
+                  Blood<span className="text-red-500">Connect</span>
+                </h2>
+                <p className="text-[10px] font-semibold tracking-[3px] text-gray-400">
+                  DONATE. SAVE. REPEAT.
+                </p>
+              </div>
+
             </Link>
 
-            <p className="text-gray-400 leading-7 text-sm mb-6">
-              Connecting blood donors with people in need.
-              Together, we can make every drop count and
-              create a healthier community.
+            <p className="max-w-xs text-sm leading-7 text-gray-400">
+              Connecting generous blood donors with people in need.
+              Together, we can make every drop count and build a
+              healthier community.
             </p>
 
-            <div className="flex items-center gap-3">
+            {/* Social Links */}
+            <div className="mt-7 flex items-center gap-3">
+
               <a
                 href="https://facebook.com"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="w-10 h-10 rounded-full bg-gray-800 hover:bg-red-600 flex items-center justify-center transition"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-800 bg-[#151B2A] text-gray-300 transition hover:border-red-500 hover:bg-red-600 hover:text-white"
               >
-                <FaFacebook size={19} />
+                <FaFacebookF size={17} />
               </a>
 
               <a
@@ -92,9 +108,9 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
-                className="w-10 h-10 rounded-full bg-gray-800 hover:bg-red-600 flex items-center justify-center transition"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-800 bg-[#151B2A] text-gray-300 transition hover:border-red-500 hover:bg-red-600 hover:text-white"
               >
-                <FaInstagram size={19} />
+                <FaInstagram size={18} />
               </a>
 
               <a
@@ -102,160 +118,215 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube"
-                className="w-10 h-10 rounded-full bg-gray-800 hover:bg-red-600 flex items-center justify-center transition"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-800 bg-[#151B2A] text-gray-300 transition hover:border-red-500 hover:bg-red-600 hover:text-white"
               >
                 <BsYoutube size={19} />
               </a>
+
             </div>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-lg font-bold mb-6">
+            <h3 className="mb-7 text-lg font-bold">
               Quick Links
+              <span className="mt-2 block h-1 w-10 rounded-full bg-red-500" />
             </h3>
 
             <ul className="space-y-4 text-sm text-gray-400">
-              <li>
-                <Link href="/" className="hover:text-red-500 transition">
-                  Home
-                </Link>
-              </li>
 
-              <li>
-                <Link href="/about" className="hover:text-red-500 transition">
-                  About Us
-                </Link>
-              </li>
+              {[
+                ["Home", "/"],
+                ["About Us", "/about"],
+                ["Find Blood Donors", "/donors"],
+                ["Create Donation Request", "/create-donation-request"],
+                ["Contact Us", "/contact"],
+              ].map(([label, href]) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    className="group inline-flex items-center gap-2 transition hover:translate-x-1 hover:text-red-400"
+                  >
+                    <ArrowRight
+                      size={14}
+                      className="text-red-500 opacity-0 transition group-hover:opacity-100"
+                    />
+                    {label}
+                  </Link>
+                </li>
+              ))}
 
-              <li>
-                <Link href="/donors" className="hover:text-red-500 transition">
-                  Find Blood Donors
-                </Link>
-              </li>
-
-              <li>
-                <Link href="/request-blood" className="hover:text-red-500 transition">
-                  Request Blood
-                </Link>
-              </li>
-
-              <li>
-                <Link href="/contact" className="hover:text-red-500 transition">
-                  Contact Us
-                </Link>
-              </li>
             </ul>
           </div>
 
           {/* Useful Links */}
           <div>
-            <h3 className="text-lg font-bold mb-6">
+            <h3 className="mb-7 text-lg font-bold">
               Useful Links
+              <span className="mt-2 block h-1 w-10 rounded-full bg-red-500" />
             </h3>
 
             <ul className="space-y-4 text-sm text-gray-400">
+
               <li>
-                <Link href="/register" className="hover:text-red-500 transition">
+                <Link
+                  href="/registration"
+                  className="transition hover:text-red-400"
+                >
                   Become a Donor
                 </Link>
               </li>
 
               <li>
-                <Link href="/login" className="hover:text-red-500 transition">
+                <Link
+                  href="/sign-in"
+                  className="transition hover:text-red-400"
+                >
                   Donor Login
                 </Link>
               </li>
 
               <li>
-                <Link href="/register" className="hover:text-red-500 transition">
-                  Create Account
+                <Link
+                  href="/create-donation-request"
+                  className="transition hover:text-red-400"
+                >
+                  Request Blood
                 </Link>
               </li>
 
               <li>
-                <Link href="/faq" className="hover:text-red-500 transition">
+                <Link
+                  href="/faq"
+                  className="transition hover:text-red-400"
+                >
                   Frequently Asked Questions
                 </Link>
               </li>
 
               <li>
-                <Link href="/privacy-policy" className="hover:text-red-500 transition">
+                <Link
+                  href="/privacy-policy"
+                  className="transition hover:text-red-400"
+                >
                   Privacy Policy
                 </Link>
               </li>
+
             </ul>
           </div>
 
-          {/* Contact Information */}
+          {/* Contact Section */}
           <div>
-            <h3 className="text-lg font-bold mb-6">
-              Contact Information
+            <h3 className="mb-7 text-lg font-bold">
+              Get In Touch
+              <span className="mt-2 block h-1 w-10 rounded-full bg-red-500" />
             </h3>
 
             <ul className="space-y-5 text-sm text-gray-400">
 
-              <li className="flex items-start gap-3">
-                <MapPin size={19} className="text-red-500 shrink-0 mt-1" />
-                <span>
-                  Dhaka, Bangladesh
-                </span>
+              <li className="flex items-start gap-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+                  <MapPin size={19} />
+                </div>
+                <div>
+                  <p className="font-semibold text-white">Our Location</p>
+                  <p className="mt-1">Dhaka, Bangladesh</p>
+                </div>
               </li>
 
-              <li className="flex items-center gap-3">
-                <Phone size={19} className="text-red-500 shrink-0" />
-                <a href="tel:+8801234567890" className="hover:text-red-500 transition">
-                  +880 1234 567890
-                </a>
+              <li className="flex items-start gap-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+                  <Phone size={19} />
+                </div>
+                <div>
+                  <p className="font-semibold text-white">Phone Number</p>
+                  <a
+                    href="tel:+8801234567890"
+                    className="mt-1 block transition hover:text-red-400"
+                  >
+                    +880 1234 567890
+                  </a>
+                </div>
               </li>
 
-              <li className="flex items-center gap-3">
-                <Mail size={19} className="text-red-500 shrink-0" />
-                <a href="mailto:info@bloodconnect.org" className="hover:text-red-500 transition break-all">
-                  info@bloodconnect.org
-                </a>
+              <li className="flex items-start gap-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+                  <Mail size={19} />
+                </div>
+                <div>
+                  <p className="font-semibold text-white">Email Address</p>
+                  <a
+                    href="mailto:info@bloodconnect.org"
+                    className="mt-1 block break-all transition hover:text-red-400"
+                  >
+                    info@bloodconnect.org
+                  </a>
+                </div>
               </li>
 
-              <li className="flex items-center gap-3">
-                <Clock size={19} className="text-red-500 shrink-0" />
-                <span>24/7 Blood Request Support</span>
+              <li className="flex items-center gap-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+                  <Clock size={19} />
+                </div>
+                <div>
+                  <p className="font-semibold text-white">Support Hours</p>
+                  <p className="mt-1">Available 24/7</p>
+                </div>
               </li>
 
             </ul>
           </div>
+
         </div>
 
-        {/* Divider */}
-        <div className="border-t border-gray-800 my-10" />
+        {/* Trust Section */}
+        <div className="mt-14 flex flex-col items-center justify-between gap-5 rounded-2xl border border-gray-800 bg-[#111827] px-6 py-5 md:flex-row">
+
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500/10 text-green-400">
+              <ShieldCheck size={21} />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-white">
+                Together for Humanity
+              </p>
+              <p className="text-xs text-gray-400">
+                Every drop matters. Every donor is a hero.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 text-sm text-gray-400">
+            <HeartHandshake size={20} className="text-red-500" />
+            Made with love for humanity
+          </div>
+
+        </div>
 
         {/* Bottom Footer */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-5 text-sm text-gray-500">
+        <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-gray-800 pt-7 text-center text-sm text-gray-500 md:flex-row">
 
-          <p className="text-center md:text-left">
-            © <CopyrightYear /> BloodConnect. All rights reserved.
+          <p>
+            © {currentYear} BloodConnect. All rights reserved.
           </p>
-
-          <div className="flex items-center gap-2">
-            Made with
-            <Heart size={16} className="text-red-500" fill="currentColor" />
-            for humanity
-          </div>
 
           <div className="flex items-center gap-5">
             <Link
               href="/privacy-policy"
-              className="hover:text-red-500 transition"
+              className="transition hover:text-red-400"
             >
-              Privacy
+              Privacy Policy
             </Link>
 
             <Link
               href="/terms"
-              className="hover:text-red-500 transition"
+              className="transition hover:text-red-400"
             >
-              Terms
+              Terms & Conditions
             </Link>
           </div>
+
         </div>
 
       </div>

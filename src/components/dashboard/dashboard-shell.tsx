@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Droplet,
   HeartHandshake,
+  Home,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -38,8 +39,8 @@ const NAV: Record<DashboardRole, NavItem[]> = {
     { label: "Overview", href: "/dashboard/donor", icon: LayoutDashboard },
     { label: "My Donations", href: "/dashboard/donor/donations", icon: Droplet },
     { label: "Requests", href: "/dashboard/donor/requests", icon: HeartHandshake },
-    { label: "Appointments", href: "/dashboard/donor/appointments", icon: CalendarDays },
-    { label: "Profile", href: "/profile", icon: User },
+    { label: "Create Donation Request", href: "/dashboard/donor/create-donation-request", icon: CalendarDays },
+    { label: "Profile", href: "/dashboard/profile", icon: User },
   ],
   volunteer: [
     { label: "Overview", href: "/dashboard/volunteer", icon: LayoutDashboard },
@@ -293,7 +294,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 href="/"
                 className="hidden rounded-xl px-3 py-2 text-sm font-semibold text-gray-500 transition hover:bg-gray-100 hover:text-rose-600 sm:block"
               >
-                View site
+                <Home size={25} className="mr-1" />
               </Link>
               <span
                 className={cn(
