@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { DonationRequest } from "@/lib/api/donation-requests";
 import { updateDonationRequestStatus } from "@/lib/action/donation-requests";
+import { authClient } from "@/lib/auth/auth-client";
 
 const STATUS_LABELS = {
   pending: "Pending",
@@ -41,6 +42,7 @@ export default function DonationRequestModal({
   onClose,
   onUpdated,
 }: DonationRequestModalProps) {
+  const { data: session } = authClient.useSession();
   const [confirming, setConfirming] = useState(false);
   const [updating, setUpdating] = useState(false);
 
@@ -52,11 +54,32 @@ export default function DonationRequestModal({
   async function handleConfirm() {
     if (request.status !== "pending") return;
 
+    const user = session?.user;
+
+    if (!user?.email) {
+      toast.error("Please sign in to respond to this donation request.");
+      setConfirming(false);
+      return;
+    }
+
+    if (
+      user.email.trim().toLowerCase() ===
+      request.requesterEmail.trim().toLowerCase()
+    ) {
+      toast.error("You cannot respond to your own donation request.");
+      setConfirming(false);
+      return;
+    }
+
     setUpdating(true);
 
     try {
-      await updateDonationRequestStatus(request._id, "inprogress");
+      await updateDonationRequestStatus(request._id, "inprogress", {
+        email: user.email,
+        name: user.name,
+      });
       toast.success("Request updated to in progress. Thank you for donating!");
+      setConfirming(false);
       onClose();
       await onUpdated();
     } catch (error) {

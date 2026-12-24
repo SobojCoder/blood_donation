@@ -52,6 +52,7 @@ export const createDonationRequest = async (
 export async function updateDonationRequestStatus(
   id: string,
   status: DonationRequest["status"],
+  responder?: { email: string; name?: string },
 ): Promise<DonationRequest> {
   const response = await fetch(
     `${BASE_URL}/donation-requests/${id}/status`,
@@ -60,7 +61,15 @@ export async function updateDonationRequestStatus(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({
+        status,
+        ...(responder
+          ? {
+              responderEmail: responder.email,
+              responderName: responder.name ?? "",
+            }
+          : {}),
+      }),
     },
   );
 
