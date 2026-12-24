@@ -34,6 +34,7 @@ export const createDonationRequest = async (
 ) => {
   const response = await fetch(`${BASE_URL}/donation-requests`, {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
@@ -52,24 +53,16 @@ export const createDonationRequest = async (
 export async function updateDonationRequestStatus(
   id: string,
   status: DonationRequest["status"],
-  responder?: { email: string; name?: string },
 ): Promise<DonationRequest> {
   const response = await fetch(
     `${BASE_URL}/donation-requests/${id}/status`,
     {
       method: "PATCH",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        status,
-        ...(responder
-          ? {
-              responderEmail: responder.email,
-              responderName: responder.name ?? "",
-            }
-          : {}),
-      }),
+      body: JSON.stringify({ status }),
     },
   );
 

@@ -128,7 +128,6 @@ function EmptyState({
 export default function MyDonationsPage() {
   const { data: session, isPending } = authClient.useSession();
   const email = session?.user.email;
-  const name = session?.user.name;
 
   const [createdRequests, setCreatedRequests] = useState<DonationRequest[]>(
     [],
@@ -242,15 +241,21 @@ export default function MyDonationsPage() {
     setError("");
 
     try {
-      const updatedRequest = await updateDonationRequestStatus(id, status, {
-        email,
-        name,
-      });
+      const updatedRequest = await updateDonationRequestStatus(id, status);
 
-      setWillDonateRequests((previous) =>
-        previous.map((item) => (item._id === id ? updatedRequest : item)),
-      );
-      toast.success(`Status updated to ${STATUS_LABELS[status]}.`);
+      if (currentRequest.status === "inprogress" && status === "pending") {
+        setWillDonateRequests((previous) =>
+          previous.filter((item) => item._id !== id),
+        );
+        toast.success(
+          "Your donation commitment was canceled. The request is available for other donors again.",
+        );
+      } else {
+        setWillDonateRequests((previous) =>
+          previous.map((item) => (item._id === id ? updatedRequest : item)),
+        );
+        toast.success(`Status updated to ${STATUS_LABELS[status]}.`);
+      }
     } catch (updateError) {
       const message =
         updateError instanceof Error

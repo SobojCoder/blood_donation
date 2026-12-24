@@ -15,9 +15,12 @@ import {
   getDonationRequests,
   type DonationRequest,
 } from "@/lib/api/donation-requests";
+import { authClient } from "@/lib/auth/auth-client";
 import DonationRequestModal from "@/components/donation-request-modal";
 
 export default function DonationRequestsPage() {
+  const { data: session } = authClient.useSession();
+  const currentEmail = session?.user.email?.trim().toLowerCase();
   const [requests, setRequests] = useState<DonationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -254,15 +257,22 @@ export default function DonationRequestsPage() {
                   </span>
                 </div>
 
-                {/* View Details */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedRequest(item)}
-                  className="mt-4 block w-full rounded-xl border border-rose-600 py-3 text-center text-sm font-bold text-rose-600 transition hover:bg-rose-700 hover:text-white"
-                >
-                  View Details
-                  <ArrowRight size={16} className="ml-2 inline-block" />
-                </button>
+                {/* Response action: hidden for the request creator */}
+                {currentEmail &&
+                currentEmail === item.requesterEmail.trim().toLowerCase() ? (
+                  <div className="mt-4 block w-full rounded-xl border border-gray-200 bg-gray-50 py-3 text-center text-sm font-bold text-gray-500">
+                    Your Request
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRequest(item)}
+                    className="mt-4 block w-full rounded-xl border border-rose-600 py-3 text-center text-sm font-bold text-rose-600 transition hover:bg-rose-700 hover:text-white"
+                  >
+                    View Details
+                    <ArrowRight size={16} className="ml-2 inline-block" />
+                  </button>
+                )}
               </div>
             ))}
           </div>

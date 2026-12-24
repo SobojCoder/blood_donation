@@ -46,6 +46,12 @@ export default function DonationRequestModal({
   const [confirming, setConfirming] = useState(false);
   const [updating, setUpdating] = useState(false);
 
+  const currentUserEmail = session?.user.email?.trim().toLowerCase();
+  const isOwnRequest = Boolean(
+    currentUserEmail &&
+      currentUserEmail === request.requesterEmail.trim().toLowerCase(),
+  );
+
   function closeModal() {
     if (updating) return;
     onClose();
@@ -74,10 +80,7 @@ export default function DonationRequestModal({
     setUpdating(true);
 
     try {
-      await updateDonationRequestStatus(request._id, "inprogress", {
-        email: user.email,
-        name: user.name,
-      });
+      await updateDonationRequestStatus(request._id, "inprogress");
       toast.success("Request updated to in progress. Thank you for donating!");
       setConfirming(false);
       onClose();
@@ -209,24 +212,31 @@ export default function DonationRequestModal({
           </div>
 
           {/* Respond button */}
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            disabled={request.status !== "pending" || updating}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:bg-gray-300"
-          >
-            {updating ? (
-              <>
-                <RefreshCw size={17} className="animate-spin" />
-                Updating...
-              </>
-            ) : (
-              <>
-                <HeartHandshake size={18} />
-                I can donate — respond to request
-              </>
-            )}
-          </button>
+          {isOwnRequest ? (
+            <div className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-5 py-3.5 text-sm font-bold text-gray-500">
+              <User size={18} />
+              Your Request
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              disabled={request.status !== "pending" || updating}
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+            >
+              {updating ? (
+                <>
+                  <RefreshCw size={17} className="animate-spin" />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  <HeartHandshake size={18} />
+                  I can donate — respond to request
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 

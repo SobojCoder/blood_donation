@@ -37,10 +37,21 @@ export const NEXT_STATUSES: Record<
   DonationRequestStatus[]
 > = {
   pending: ["inprogress", "canceled"],
-  inprogress: ["done", "canceled"],
+  inprogress: ["done", "pending"],
   done: [],
   canceled: [],
 };
+
+function nextStatusLabel(
+  currentStatus: DonationRequestStatus,
+  nextStatus: DonationRequestStatus,
+) {
+  if (currentStatus === "inprogress" && nextStatus === "pending") {
+    return "Cancel Commitment";
+  }
+
+  return STATUS_LABELS[nextStatus];
+}
 
 const STATUS_STYLES: Record<DonationRequestStatus, string> = {
   pending: "bg-amber-50 text-amber-700",
@@ -198,7 +209,7 @@ export default function DonationRequestsTable({
                           </option>
                           {nextStatuses.map((nextStatus) => (
                             <option key={nextStatus} value={nextStatus}>
-                              {STATUS_LABELS[nextStatus]}
+                              {nextStatusLabel(item.status, nextStatus)}
                             </option>
                           ))}
                         </select>
