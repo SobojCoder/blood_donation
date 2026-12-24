@@ -21,6 +21,7 @@ export type DonationRequest = {
 type DonationRequestQuery = {
   searchTerm?: string;
   bloodGroup?: string;
+  requesterEmail?: string;
   district?: string;
   upazila?: string;
 };
@@ -33,6 +34,7 @@ export const getDonationRequests = async (
 
   if (query.searchTerm) params.set("searchTerm", query.searchTerm);
   if (query.bloodGroup) params.set("bloodGroup", query.bloodGroup);
+  if (query.requesterEmail) params.set("requesterEmail", query.requesterEmail.trim().toLowerCase());
   if (query.district) params.set("district", query.district);
   if (query.upazila) params.set("upazila", query.upazila);
 

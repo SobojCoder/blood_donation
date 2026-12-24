@@ -1,3 +1,5 @@
+import { DonationRequest } from "../api/donation-requests";
+
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
 
@@ -46,3 +48,27 @@ export const createDonationRequest = async (
 
   return result.data;
 };
+
+export async function updateDonationRequestStatus(
+  id: string,
+  status: DonationRequest["status"],
+): Promise<DonationRequest> {
+  const response = await fetch(
+    `${BASE_URL}/donation-requests/${id}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+    },
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to update status");
+  }
+
+  return result.data;
+}
