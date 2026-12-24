@@ -15,11 +15,15 @@ import {
   getDonationRequests,
   type DonationRequest,
 } from "@/lib/api/donation-requests";
+import DonationRequestModal from "@/components/donation-request-modal";
 
 export default function DonationRequestsPage() {
   const [requests, setRequests] = useState<DonationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedRequest, setSelectedRequest] = useState<DonationRequest | null>(
+    null
+  );
 
   // Load Donation Requests
   const loadRequests = async () => {
@@ -250,17 +254,26 @@ export default function DonationRequestsPage() {
                   </span>
                 </div>
 
-                {/* Contact */}
-                <a
-                  href={`mailto:${item.requesterEmail}`}
+                {/* View Details */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedRequest(item)}
                   className="mt-4 block w-full rounded-xl border border-rose-600 py-3 text-center text-sm font-bold text-rose-600 transition hover:bg-rose-700 hover:text-white"
                 >
                   View Details
                   <ArrowRight size={16} className="ml-2 inline-block" />
-                </a>
+                </button>
               </div>
             ))}
           </div>
+        )}
+
+        {selectedRequest && (
+          <DonationRequestModal
+            request={selectedRequest}
+            onClose={() => setSelectedRequest(null)}
+            onUpdated={loadRequests}
+          />
         )}
       </div>
     </main>
