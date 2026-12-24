@@ -1,205 +1,142 @@
-
 "use client";
 
-import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Send, Droplet } from "lucide-react";
 import toast from "react-hot-toast";
-import {
-  Droplet,
-  User,
-  Mail,
-  MapPin,
-  Building2,
-  CalendarDays,
-  Clock,
-  Heart,
-  MessageSquare,
-  Send,
-} from "lucide-react";
+import { BLOOD_GROUPS, createDonationRequest } from "@/lib/action/donation-requests";
 import { authClient } from "@/lib/auth/auth-client";
 
-const bloodGroups = [
-  "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
-];
-
-const districts = [
-  "Dhaka",
-  "Narayanganj",
-  "Gazipur",
-  "Chattogram",
-  "Sylhet",
-  "Rajshahi",
-  "Khulna",
-  "Barishal",
-];
-
-const upazilas = [
-  "Dhanmondi",
-  "Mirpur",
-  "Uttara",
-  "Savar",
-  "Narayanganj Sadar",
-  "Sonargaon",
-  "Rupganj",
-  "Araihazar",
-  "Bandar",
-];
-
-export default function DonateRequestForm() {
+export default function CreateDonationRequestPage() {
   const router = useRouter();
-  const { data: session, isPending: sessionLoading } =
-    authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
 
   const [loading, setLoading] = useState(false);
 
-  const inputClass =
-    "w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-rose-500 focus:bg-white focus:ring-4 focus:ring-rose-100";
+  const [formData, setFormData] = useState({
+    recipientName: "",
+    recipientDistrict: "",
+    recipientUpazila: "",
+    hospitalName: "",
+    hospitalAddress: "",
+    bloodGroup: "",
+    donationDate: "",
+    donationTime: "",
+    requestMessage: "",
+  });
 
-  const iconInputClass =
-    "w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm text-gray-700 outline-none transition focus:border-rose-500 focus:bg-white focus:ring-4 focus:ring-rose-100";
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    setFormData({
+      ...formData,
+      [name]: value,
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!session?.user) {
-      toast.error("Please login before creating a request.");
+      toast.error("Please login first.");
       return;
     }
 
-    setLoading(true);
-
     try {
-      const formData = new FormData(e.currentTarget);
+      setLoading(true);
 
-      const donationData = {
-        requesterName: session.user.name,
-        requesterEmail: session.user.email,
-        recipientName: formData.get("recipientName"),
-        recipientDistrict: formData.get("recipientDistrict"),
-        recipientUpazila: formData.get("recipientUpazila"),
-        hospitalName: formData.get("hospitalName"),
-        fullAddress: formData.get("fullAddress"),
-        bloodGroup: formData.get("bloodGroup"),
-        donationDate: formData.get("donationDate"),
-        donationTime: formData.get("donationTime"),
-        requestMessage: formData.get("requestMessage"),
-      };
+      // Convert 24-hour time to 12-hour format
+      const [hours, minutes] = formData.donationTime.split(":");
+      const time = new Date();
+      time.setHours(Number(hours), Number(minutes));
 
-      const response = await fetch("/api/donation-requests", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(donationData),
+      const donationTime = time.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
       });
 
-      const result = await response.json();
+      const payload = {
+        ...formData,
+        requester: session.user.name,
+        requesterEmail: session.user.email,
+        donationDate: new Date(formData.donationDate).toISOString(),
+        donationTime,
+      };
 
-      if (!response.ok) {
-        throw new Error(result.message || "Request could not be created.");
-      }
+      await createDonationRequest(payload);
 
-      toast.success("Blood donation request created successfully!");
-      e.currentTarget.reset();
-      router.push("/dashboard/my-donation-requests");
+      toast.success("Donation request created successfully!");
+
+      router.push("/donation-requests");
       router.refresh();
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Something went wrong."
+          : "Failed to create donation request."
       );
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  if (sessionLoading) {
+  if (isPending) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-rose-50">
-        <p className="font-medium text-rose-600">Loading...</p>
-      </main>
-    );
-  }
-
-  if (!session?.user) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-rose-50 px-4">
-        <div className="rounded-2xl bg-white p-8 text-center shadow-lg">
-          <h2 className="text-xl font-bold text-gray-900">
-            Login Required
-          </h2>
-          <p className="mt-2 text-sm text-gray-500">
-            Please login to create a donation request.
-          </p>
-          <Link
-            href="/sign-in"
-            className="mt-5 inline-block rounded-xl bg-rose-600 px-6 py-3 font-semibold text-white hover:bg-rose-700"
-          >
-            Login
-          </Link>
-        </div>
-      </main>
+      <div className="py-20 text-center text-gray-500">
+        Loading user information...
+      </div>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-rose-50 via-white to-red-50 px-4 py-10">
+    <main className="min-h-screen bg-gray-50 px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-3xl">
 
-      <div className="w-full max-w-2xl rounded-3xl border border-rose-100 bg-white p-6 shadow-xl shadow-rose-100/50 sm:p-10">
-
-        {/* Logo */}
-        <Link href="/" className="mb-7 flex items-center justify-center gap-3">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-600 shadow-lg shadow-rose-200">
-            <Droplet size={30} fill="white" color="white" />
-          </div>
-
-          <div>
-            <h1 className="text-3xl font-extrabold text-gray-900">
-              Life<span className="text-rose-600">Drop</span>
-            </h1>
-            <p className="text-[10px] font-semibold tracking-[3px] text-gray-400">
-              BLOOD NETWORK
-            </p>
-          </div>
+        <Link
+          href="/donation-requests"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-rose-600"
+        >
+          <ArrowLeft size={17} />
+          Back to donation requests
         </Link>
 
-        {/* Heading */}
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
-            <Heart size={22} fill="currentColor" />
+        <div className="mb-7">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
+            <Droplet size={25} />
           </div>
 
-          <h2 className="text-2xl font-bold text-gray-900">
-            Blood Donation Request
-          </h2>
+          <h1 className="text-3xl font-extrabold text-gray-900">
+            Create Donation Request
+          </h1>
 
           <p className="mt-2 text-sm text-gray-500">
-            Fill in the details to request a blood donation.
+            Provide the information below to request a blood donation.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8"
+        >
           {/* Requester Information */}
-          <div>
-            <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-800">
-              <User size={19} className="text-rose-600" />
+          <section>
+            <h2 className="mb-4 text-lg font-bold text-gray-900">
               Requester Information
-            </h3>
+            </h2>
 
             <div className="grid gap-4 sm:grid-cols-2">
-
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Requester Name
                 </label>
                 <input
-                  type="text"
-                  value={session.user.name || ""}
+                  value={session?.user?.name ?? ""}
                   readOnly
-                  className={`${iconInputClass} cursor-not-allowed bg-gray-100`}
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500 outline-none"
                 />
               </div>
 
@@ -207,235 +144,194 @@ export default function DonateRequestForm() {
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Requester Email
                 </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-gray-400" />
-                  <input
-                    type="email"
-                    value={session.user.email || ""}
-                    readOnly
-                    className={`${iconInputClass} cursor-not-allowed bg-gray-100`}
-                  />
-                </div>
+                <input
+                  value={session?.user?.email ?? ""}
+                  readOnly
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500 outline-none"
+                />
               </div>
-
             </div>
-          </div>
+          </section>
 
           <div className="border-t border-gray-100" />
 
           {/* Recipient Information */}
-          <div>
-            <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-800">
-              <Heart size={19} className="text-rose-600" />
+          <section>
+            <h2 className="mb-4 text-lg font-bold text-gray-900">
               Recipient Information
-            </h3>
+            </h2>
 
-            <div className="space-y-4">
-
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Recipient Name
                 </label>
                 <input
                   name="recipientName"
-                  type="text"
+                  value={formData.recipientName}
+                  onChange={handleChange}
                   required
                   placeholder="Enter recipient name"
-                  className={inputClass}
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-rose-500"
                 />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Recipient District
-                  </label>
-                  <select
-                    name="recipientDistrict"
-                    required
-                    defaultValue=""
-                    className={inputClass}
-                  >
-                    <option value="" disabled>
-                      Select district
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Blood Group
+                </label>
+                <select
+                  name="bloodGroup"
+                  value={formData.bloodGroup}
+                  onChange={handleChange}
+                  required
+                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-rose-500"
+                >
+                  <option value="">Select blood group</option>
+                  {BLOOD_GROUPS.map((group) => (
+                    <option key={group} value={group}>
+                      {group}
                     </option>
-                    {districts.map((district) => (
-                      <option key={district}>{district}</option>
-                    ))}
-                  </select>
-                </div>
+                  ))}
+                </select>
+              </div>
 
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Recipient Upazila
-                  </label>
-                  <select
-                    name="recipientUpazila"
-                    required
-                    defaultValue=""
-                    className={inputClass}
-                  >
-                    <option value="" disabled>
-                      Select upazila
-                    </option>
-                    {upazilas.map((upazila) => (
-                      <option key={upazila}>{upazila}</option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  District
+                </label>
+                <input
+                  name="recipientDistrict"
+                  value={formData.recipientDistrict}
+                  onChange={handleChange}
+                  required
+                  placeholder="Enter district"
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-rose-500"
+                />
+              </div>
 
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Upazila
+                </label>
+                <input
+                  name="recipientUpazila"
+                  value={formData.recipientUpazila}
+                  onChange={handleChange}
+                  required
+                  placeholder="Enter upazila"
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-rose-500"
+                />
               </div>
             </div>
-          </div>
+          </section>
 
           <div className="border-t border-gray-100" />
 
           {/* Hospital Information */}
-          <div>
-            <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-800">
-              <Building2 size={19} className="text-rose-600" />
+          <section>
+            <h2 className="mb-4 text-lg font-bold text-gray-900">
               Hospital Information
-            </h3>
+            </h2>
 
             <div className="space-y-4">
-
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Hospital Name
                 </label>
                 <input
                   name="hospitalName"
-                  type="text"
+                  value={formData.hospitalName}
+                  onChange={handleChange}
                   required
-                  placeholder="e.g. Dhaka Medical College Hospital"
-                  className={inputClass}
+                  placeholder="Enter hospital name"
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-rose-500"
                 />
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Full Address
+                  Hospital Address
                 </label>
-                <div className="relative">
-                  <MapPin className="absolute left-3.5 top-3.5 h-4 w-4 text-gray-400" />
-                  <input
-                    name="fullAddress"
-                    type="text"
-                    required
-                    placeholder="Enter full hospital address"
-                    className={iconInputClass}
-                  />
-                </div>
+                <input
+                  name="hospitalAddress"
+                  value={formData.hospitalAddress}
+                  onChange={handleChange}
+                  required
+                  placeholder="Enter hospital address"
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-rose-500"
+                />
               </div>
-
             </div>
-          </div>
+          </section>
 
           <div className="border-t border-gray-100" />
 
-          {/* Donation Information */}
-          <div>
-            <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-800">
-              <Droplet size={19} className="text-rose-600" />
-              Donation Information
-            </h3>
+          {/* Donation Schedule */}
+          <section>
+            <h2 className="mb-4 text-lg font-bold text-gray-900">
+              Donation Schedule
+            </h2>
 
-            <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Donation Date
+                </label>
+                <input
+                  type="date"
+                  name="donationDate"
+                  value={formData.donationDate}
+                  onChange={handleChange}
+                  min={new Date().toLocaleDateString("en-CA")}
+                  required
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-rose-500"
+                />
+              </div>
 
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Blood Group
+                  Donation Time
                 </label>
-                <div className="relative">
-                  <Droplet className="absolute left-3.5 top-3.5 h-4 w-4 text-rose-500" />
-                  <select
-                    name="bloodGroup"
-                    required
-                    defaultValue=""
-                    className={iconInputClass}
-                  >
-                    <option value="" disabled>
-                      Select blood group
-                    </option>
-                    {bloodGroups.map((group) => (
-                      <option key={group}>{group}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Donation Date
-                  </label>
-                  <div className="relative">
-                    <CalendarDays className="absolute left-3.5 top-3.5 h-4 w-4 text-gray-400" />
-                    <input
-                      name="donationDate"
-                      type="date"
-                      required
-                      min={new Date().toISOString().split("T")[0]}
-                      className={iconInputClass}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Donation Time
-                  </label>
-                  <div className="relative">
-                    <Clock className="absolute left-3.5 top-3.5 h-4 w-4 text-gray-400" />
-                    <input
-                      name="donationTime"
-                      type="time"
-                      required
-                      className={iconInputClass}
-                    />
-                  </div>
-                </div>
-
+                <input
+                  type="time"
+                  name="donationTime"
+                  value={formData.donationTime}
+                  onChange={handleChange}
+                  required
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-rose-500"
+                />
               </div>
             </div>
-          </div>
+          </section>
 
           <div className="border-t border-gray-100" />
 
           {/* Request Message */}
-          <div>
-            <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-700">
-              <MessageSquare size={17} className="text-rose-600" />
+          <section>
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
               Request Message
             </label>
-
             <textarea
               name="requestMessage"
-              required
-              rows={5}
-              placeholder="Explain why you need blood, patient's condition, required blood units, and other important details..."
-              className={`${inputClass} resize-none`}
+              value={formData.requestMessage}
+              onChange={handleChange}
+              rows={4}
+              placeholder="Write additional information about the patient..."
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-rose-500"
             />
-          </div>
+          </section>
 
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 py-3.5 font-bold text-white shadow-lg shadow-rose-200 transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={loading || !session?.user}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Send size={18} />
-            {loading ? "Submitting Request..." : "Submit Donation Request"}
+            <Send size={17} />
+            {loading ? "Submitting..." : "Create Donation Request"}
           </button>
-
         </form>
-
-        <p className="mt-6 text-center text-xs text-gray-400">
-          Thank you for being part of our life-saving community.
-        </p>
-
       </div>
     </main>
   );
