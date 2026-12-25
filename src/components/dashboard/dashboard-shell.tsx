@@ -52,11 +52,9 @@ const NAV: Record<DashboardRole, NavItem[]> = {
   admin: [
     { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
     { label: "Users", href: "/dashboard/admin/users", icon: Users },
-    { label: "Donors", href: "/dashboard/admin/donors", icon: Droplet },
     { label: "Requests", href: "/dashboard/admin/requests", icon: HeartHandshake },
-    { label: "Verification", href: "/dashboard/admin/verification", icon: ShieldCheck },
-    { label: "Reports", href: "/dashboard/admin/reports", icon: ChartColumn },
-    { label: "Settings", href: "/dashboard/admin/settings", icon: Settings },
+    { label: "Create Donation Request", href: "/dashboard/admin/create-donation-request", icon: CalendarDays },
+    { label: "Profile", href: "/dashboard/profile", icon: User },
   ],
 };
 

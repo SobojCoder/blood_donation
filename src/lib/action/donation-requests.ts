@@ -1,7 +1,6 @@
 import { DonationRequest } from "../api/donation-requests";
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const BASE_URL ="http://localhost:5000/api/v1";
 
 export const BLOOD_GROUPS = [
   "A+",
