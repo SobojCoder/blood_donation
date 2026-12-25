@@ -1,5 +1,22 @@
+
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+
+export type DonationRequestStatus =
+  | "pending"
+  | "inprogress"
+  | "done"
+  | "canceled";
+
+export type BloodGroup =
+  | "A+"
+  | "A-"
+  | "B+"
+  | "B-"
+  | "AB+"
+  | "AB-"
+  | "O+"
+  | "O-";
 
 export type DonationRequest = {
   _id: string;
@@ -12,35 +29,42 @@ export type DonationRequest = {
   recipientUpazila: string;
   hospitalName: string;
   hospitalAddress: string;
-  bloodGroup: string;
+  bloodGroup: BloodGroup;
   donationDate: string;
   donationTime: string;
   requestMessage?: string;
-  status: "pending" | "inprogress" | "done" | "canceled";
+  status: DonationRequestStatus;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
-
-type DonationRequestQuery = {
+export type DonationRequestQuery = {
   searchTerm?: string;
-  bloodGroup?: string;
+  bloodGroup?: BloodGroup;
+  status?: DonationRequestStatus;
   requesterEmail?: string;
   responderEmail?: string;
   district?: string;
   upazila?: string;
 };
 
+type ApiResponse<T> = {
+  success: boolean;
+  message: string;
+  data: T;
+};
 
+// Get All Donation Requests
 export const getDonationRequests = async (
   query: DonationRequestQuery = {}
 ): Promise<DonationRequest[]> => {
   const params = new URLSearchParams();
 
-  if (query.searchTerm) params.set("searchTerm", query.searchTerm);
-  if (query.bloodGroup) params.set("bloodGroup", query.bloodGroup);
-  if (query.requesterEmail) params.set("requesterEmail", query.requesterEmail.trim().toLowerCase());
-  if (query.responderEmail) params.set("responderEmail", query.responderEmail.trim().toLowerCase());
-  if (query.district) params.set("district", query.district);
-  if (query.upazila) params.set("upazila", query.upazila);
+  Object.entries(query).forEach(([key, value]) => {
+    if (value) {
+      params.append(key, value);
+    }
+  });
 
   const response = await fetch(
     `${BASE_URL}/donation-requests?${params.toString()}`,
@@ -49,11 +73,28 @@ export const getDonationRequests = async (
     }
   );
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch donation requests");
+  const result: ApiResponse<DonationRequest[]> = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to fetch donation requests.");
   }
 
-  const result = await response.json();
+  return result.data;
+};
+
+// Get Single Donation Request
+export const getDonationRequestById = async (
+  id: string
+): Promise<DonationRequest> => {
+  const response = await fetch(`${BASE_URL}/donation-requests/${id}`, {
+    cache: "no-store",
+  });
+
+  const result: ApiResponse<DonationRequest> = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to fetch donation request.");
+  }
 
   return result.data;
 };

@@ -40,7 +40,7 @@ const NAV: Record<DashboardRole, NavItem[]> = {
     { label: "My Donations", href: "/dashboard/donor/donations", icon: Droplet },
     { label: "Requests", href: "/dashboard/donor/requests", icon: HeartHandshake },
     { label: "Create Donation Request", href: "/dashboard/donor/create-donation-request", icon: CalendarDays },
-    { label: "Profile", href: "/dashboard/profile", icon: User },
+    { label: "Profile", href: "/dashboard/donor/profile", icon: User },
   ],
   volunteer: [
     { label: "Overview", href: "/dashboard/volunteer", icon: LayoutDashboard },
@@ -52,9 +52,9 @@ const NAV: Record<DashboardRole, NavItem[]> = {
   admin: [
     { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
     { label: "Users", href: "/dashboard/admin/users", icon: Users },
-    { label: "Requests", href: "/dashboard/admin/requests", icon: HeartHandshake },
+    { label: "Requests", href: "/dashboard/admin/all-requests", icon: HeartHandshake },
     { label: "Create Donation Request", href: "/dashboard/admin/create-donation-request", icon: CalendarDays },
-    { label: "Profile", href: "/dashboard/profile", icon: User },
+    { label: "Profile", href: "/dashboard/admin/profile", icon: User },
   ],
 };
 
@@ -233,7 +233,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="relative min-h-screen bg-[#faf8f8]">
+    <div className="relative min-h-screen w-full min-w-0 bg-[#faf8f8]">
       <div
         aria-hidden
         className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top_right,rgba(244,63,94,0.08),transparent_45%)]"
