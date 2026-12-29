@@ -1,18 +1,11 @@
 "use client";
 
-import {
-  useEffect,
-  useState,
-  type ChangeEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import toast from "react-hot-toast";
 import {
   ChevronLeft,
   ChevronRight,
-  CircleAlert,
   Inbox,
-  LoaderCircle,
   Mail,
   RefreshCw,
   RotateCcw,
@@ -22,7 +15,6 @@ import {
   UserCheck,
   UserX,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import UserAvatar from "@/components/user-avatar";
 import { getUsers, type ManagedUser, type UserStatus } from "@/lib/api/users";
@@ -35,6 +27,11 @@ import {
   updateUserStatus,
   type UserRole,
 } from "@/lib/action/users";
+import { TableSkeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, InlineErrorBanner } from "@/components/ui/error-state";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 const PAGE_SIZE = 8;
 
@@ -46,23 +43,6 @@ const ROLE_SELECT_STYLES: Record<UserRole, string> = {
 
 const fieldClass =
   "w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-50";
-
-const CONFIRM_TONES = {
-  primary: {
-    icon: "bg-rose-50 text-rose-600",
-    button: "bg-rose-600 hover:bg-rose-700",
-  },
-  danger: {
-    icon: "bg-red-50 text-red-600",
-    button: "bg-red-600 hover:bg-red-700",
-  },
-  success: {
-    icon: "bg-emerald-50 text-emerald-600",
-    button: "bg-emerald-600 hover:bg-emerald-700",
-  },
-} as const;
-
-type ConfirmTone = keyof typeof CONFIRM_TONES;
 
 function normalizeEmail(email?: string | null) {
   return (email ?? "").trim().toLowerCase();
@@ -76,212 +56,6 @@ function isOwnUser(user: ManagedUser, adminEmail: string) {
 function displayValue(value?: string | null) {
   const text = value?.trim();
   return text ? text : "—";
-}
-
-/* ------------------------------- Skeleton ------------------------------- */
-
-function TableSkeleton() {
-  return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div className="animate-pulse space-y-3">
-        <div className="h-10 rounded-xl bg-gray-100" />
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div key={index} className="h-16 rounded-xl bg-gray-50" />
-        ))}
-      </div>
-      <p className="mt-4 text-center text-sm text-gray-500">
-        Loading users...
-      </p>
-    </div>
-  );
-}
-
-/* ------------------------------ Empty state ----------------------------- */
-
-function EmptyState({
-  hasFilters,
-  onReset,
-}: {
-  hasFilters: boolean;
-  onReset: () => void;
-}) {
-  return (
-    <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-        {hasFilters ? <SearchX size={26} /> : <Inbox size={26} />}
-      </span>
-
-      <h2 className="mt-4 text-lg font-bold text-gray-900">
-        {hasFilters
-          ? "No users match your filters"
-          : "No registered users yet"}
-      </h2>
-      <p className="mx-auto mt-1 max-w-md text-sm text-gray-500">
-        {hasFilters
-          ? "Try a different name, email, role, or status, or reset the filters to see all users."
-          : "New user accounts will appear here once people register."}
-      </p>
-
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={onReset}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700"
-        >
-          <RotateCcw size={15} />
-          Reset Filters
-        </button>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------ Error state ----------------------------- */
-
-function LoadErrorState({
-  message,
-  retrying,
-  onRetry,
-}: {
-  message: string;
-  retrying: boolean;
-  onRetry: () => void;
-}) {
-  return (
-    <div className="rounded-2xl border border-red-100 bg-white p-10 text-center shadow-sm">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
-        <CircleAlert size={26} />
-      </span>
-
-      <h2 className="mt-4 text-lg font-bold text-gray-900">
-        Could not load users
-      </h2>
-      <p className="mx-auto mt-1 max-w-md text-sm text-gray-500">{message}</p>
-
-      <button
-        type="button"
-        onClick={onRetry}
-        disabled={retrying}
-        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-wait disabled:opacity-60"
-      >
-        <RefreshCw size={15} className={retrying ? "animate-spin" : ""} />
-        {retrying ? "Retrying..." : "Try again"}
-      </button>
-    </div>
-  );
-}
-
-/* ------------------------------ Status badge ----------------------------- */
-
-function StatusBadge({ status }: { status: UserStatus }) {
-  const blocked = status === "blocked";
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${
-        blocked
-          ? "bg-red-50 text-red-700"
-          : "bg-emerald-50 text-emerald-700"
-      }`}
-    >
-      <span
-        className={`h-1.5 w-1.5 rounded-full ${
-          blocked ? "bg-red-500" : "bg-emerald-500"
-        }`}
-      />
-      {USER_STATUS_LABELS[status]}
-    </span>
-  );
-}
-
-/* --------------------------- Confirm dialog ---------------------------- */
-
-function ConfirmDialog({
-  titleId,
-  title,
-  description,
-  confirmLabel,
-  loadingLabel,
-  icon: Icon,
-  tone = "primary",
-  loading,
-  onCancel,
-  onConfirm,
-}: {
-  titleId: string;
-  title: string;
-  description: ReactNode;
-  confirmLabel: string;
-  loadingLabel: string;
-  icon: LucideIcon;
-  tone?: ConfirmTone;
-  loading: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  const toneStyles = CONFIRM_TONES[tone];
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={() => {
-        if (!loading) onCancel();
-      }}
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-    >
-      <div
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:p-7"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div
-          className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${toneStyles.icon}`}
-        >
-          <Icon size={22} />
-        </div>
-
-        <h2
-          id={titleId}
-          className="mt-4 text-center text-lg font-extrabold text-gray-900"
-        >
-          {title}
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-500">
-          {description}
-        </p>
-
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={loading}
-            className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-600 transition hover:bg-gray-50 disabled:opacity-60"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={loading}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${toneStyles.button}`}
-          >
-            {loading ? (
-              <>
-                <LoaderCircle size={15} className="animate-spin" />
-                {loadingLabel}
-              </>
-            ) : (
-              <>
-                <Icon size={15} />
-                {confirmLabel}
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 /* ---------------------------- User management ---------------------------- */
@@ -606,36 +380,50 @@ export default function AdminUsersTable({
 
       {/* Error banner when old data is still on screen */}
       {error && users.length > 0 && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-          <span className="flex items-center gap-2">
-            <CircleAlert size={16} />
-            {error}
-          </span>
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
-          >
-            Try again
-          </button>
-        </div>
+        <InlineErrorBanner
+          className="mt-5"
+          message={error}
+          onRetry={handleRefresh}
+          retrying={refreshing}
+        />
       )}
 
       {/* Content */}
       <div className="mt-5">
         {loading ? (
-          <TableSkeleton />
+          <TableSkeleton rows={6} label="Loading users..." />
         ) : error && users.length === 0 ? (
-          <LoadErrorState
-            message={error}
-            retrying={refreshing}
+          <ErrorState
+            title="Could not load users"
+            description={error}
             onRetry={handleRefresh}
+            retrying={refreshing}
           />
         ) : filteredUsers.length === 0 ? (
           <EmptyState
-            hasFilters={hasActiveFilters}
-            onReset={handleResetFilters}
+            icon={hasActiveFilters ? SearchX : Inbox}
+            title={
+              hasActiveFilters
+                ? "No users match your filters"
+                : "No registered users yet"
+            }
+            description={
+              hasActiveFilters
+                ? "Try a different name, email, role, or status, or reset the filters to see all users."
+                : "New user accounts will appear here once people register."
+            }
+            action={
+              hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700"
+                >
+                  <RotateCcw size={15} />
+                  Reset Filters
+                </button>
+              ) : undefined
+            }
           />
         ) : (
           <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -868,7 +656,7 @@ export default function AdminUsersTable({
 
       {/* Role change confirmation */}
       {roleUser && roleTarget && (
-        <ConfirmDialog
+        <ConfirmationDialog
           titleId="change-role-title"
           title="Change User Role?"
           description={
@@ -902,7 +690,7 @@ export default function AdminUsersTable({
 
       {/* Block / unblock confirmation */}
       {statusUser && statusTarget && (
-        <ConfirmDialog
+        <ConfirmationDialog
           titleId="change-status-title"
           title={
             statusTarget.status === "blocked" ? "Block User?" : "Unblock User?"

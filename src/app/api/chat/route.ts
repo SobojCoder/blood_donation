@@ -5,9 +5,6 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth/auth";
 import { WEBSITE_CONTEXT } from "@/lib/ai/website-context";
 
-
-
-
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;

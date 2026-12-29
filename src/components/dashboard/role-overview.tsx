@@ -19,6 +19,7 @@ import {
 import { authClient } from "@/lib/auth/auth-client";
 import { ROLE_META, type DashboardRole } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
 
 type Stat = { label: string; value: string; hint: string; icon: LucideIcon };
 type QuickAction = {
@@ -216,32 +217,41 @@ export default function RoleOverview({ role }: { role: DashboardRole }) {
             <span className="text-xs font-semibold text-gray-400">This week</span>
           </div>
 
-          <ul className="mt-4 space-y-3">
-            {config.activity.map((item) => (
-              <li
-                key={item.title}
-                className="flex items-start gap-3 rounded-2xl border border-gray-50 bg-gray-50/60 p-3.5"
-              >
-                <span
-                  className={cn(
-                    "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
-                    meta.iconBg
-                  )}
+          {config.activity.length === 0 ? (
+            <EmptyState
+              compact
+              className="mt-4"
+              title="No recent activity"
+              description="Your donation and request activity will appear here as things happen."
+            />
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {config.activity.map((item) => (
+                <li
+                  key={item.title}
+                  className="flex items-start gap-3 rounded-2xl border border-gray-50 bg-gray-50/60 p-3.5"
                 >
-                  <Activity size={16} />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-gray-800">
-                    {item.title}
-                  </p>
-                  <p className="text-xs text-gray-500">{item.meta}</p>
-                </div>
-                <span className="ml-auto shrink-0 text-[11px] font-semibold text-gray-400">
-                  {item.time}
-                </span>
-              </li>
-            ))}
-          </ul>
+                  <span
+                    className={cn(
+                      "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+                      meta.iconBg
+                    )}
+                  >
+                    <Activity size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-gray-800">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-gray-500">{item.meta}</p>
+                  </div>
+                  <span className="ml-auto shrink-0 text-[11px] font-semibold text-gray-400">
+                    {item.time}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6 lg:col-span-2">

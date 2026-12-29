@@ -7,7 +7,6 @@ import toast from "react-hot-toast";
 import {
   ArrowLeft,
   CalendarDays,
-  ChartColumn,
   ClipboardList,
   Droplet,
   HeartHandshake,
@@ -16,8 +15,6 @@ import {
   LogOut,
   MapPin,
   Menu,
-  Settings,
-  ShieldCheck,
   User,
   Users,
   X,
@@ -31,6 +28,7 @@ import {
   type DashboardRole,
 } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
+import { DashboardShellSkeleton } from "@/components/ui/skeleton";
 
 type NavItem = { label: string; href: string; icon: LucideIcon };
 
@@ -210,16 +208,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   }
 
   if (!user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center gap-3 text-gray-400">
-          <span className="flex h-14 w-14 animate-pulse items-center justify-center rounded-2xl bg-rose-100 text-rose-600">
-            <Droplet size={28} />
-          </span>
-          <p className="text-sm font-medium">Loading your dashboard...</p>
-        </div>
-      </div>
-    );
+    return <DashboardShellSkeleton label="Loading your dashboard..." />;
   }
 
   const sidebar = (onNavigate?: () => void) => (

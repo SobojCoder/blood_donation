@@ -9,27 +9,15 @@ import {
   HeartHandshake,
   Mail,
   MapPin,
-  RefreshCw,
   User,
   X,
 } from "lucide-react";
 import type { DonationRequest } from "@/lib/api/donation-requests";
 import { updateDonationRequestStatus } from "@/lib/action/donation-requests";
 import { authClient } from "@/lib/auth/auth-client";
-
-const STATUS_LABELS = {
-  pending: "Pending",
-  inprogress: "In Progress",
-  done: "Completed",
-  canceled: "Canceled",
-} as const;
-
-const STATUS_CLASSES = {
-  pending: "bg-amber-50 text-amber-700",
-  inprogress: "bg-sky-50 text-sky-700",
-  done: "bg-emerald-50 text-emerald-700",
-  canceled: "bg-gray-100 text-gray-500",
-} as const;
+import { StatusBadge } from "@/components/ui/status-badge";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 type DonationRequestModalProps = {
   request: DonationRequest;
@@ -133,12 +121,8 @@ export default function DonationRequestModal({
                 {request.bloodGroup}
               </p>
             </div>
-            <span
-              className={`ml-auto shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
-                STATUS_CLASSES[request.status] ?? STATUS_CLASSES.pending
-              }`}
-            >
-              {STATUS_LABELS[request.status] ?? request.status}
+            <span className="ml-auto shrink-0">
+              <StatusBadge status={request.status} />
             </span>
           </div>
 
@@ -226,7 +210,7 @@ export default function DonationRequestModal({
             >
               {updating ? (
                 <>
-                  <RefreshCw size={17} className="animate-spin" />
+                  <LoadingSpinner size={17} />
                   Updating...
                 </>
               ) : (
@@ -242,57 +226,26 @@ export default function DonationRequestModal({
 
       {/* Confirmation dialog */}
       {confirming && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-          onClick={() => !updating && setConfirming(false)}
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="confirm-response-title"
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
-              <HeartHandshake size={24} />
-            </div>
-            <h3
-              id="confirm-response-title"
-              className="mt-4 text-lg font-bold text-gray-900"
-            >
-              Confirm your response
-            </h3>
-            <p className="mt-2 text-sm text-gray-500">
-              Are you sure you can donate blood to {request.recipientName}? This
-              request will be marked as in progress.
-            </p>
-            <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                disabled={updating}
-                className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirm}
-                disabled={updating || request.status !== "pending"}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {updating ? (
-                  <>
-                    <RefreshCw size={15} className="animate-spin" />
-                    Updating...
-                  </>
-                ) : (
-                  "Yes, I can donate"
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmationDialog
+          titleId="confirm-response-title"
+          title="Confirm your response"
+          description={
+            <>
+              Are you sure you can donate blood to{" "}
+              <span className="font-bold text-gray-800">
+                {request.recipientName}
+              </span>
+              ? This request will be marked as in progress.
+            </>
+          }
+          confirmLabel="Yes, I can donate"
+          loadingLabel="Updating..."
+          icon={HeartHandshake}
+          tone="primary"
+          loading={updating}
+          onCancel={() => setConfirming(false)}
+          onConfirm={handleConfirm}
+        />
       )}
     </>
   );

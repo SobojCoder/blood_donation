@@ -1,14 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import {
-  CircleAlert,
-  CreditCard,
-  HeartHandshake,
-  Info,
-  X,
-} from "lucide-react";
+import { CreditCard, HeartHandshake, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FieldError, InfoMessage } from "@/components/ui/messages";
 
 const PRESET_AMOUNTS = [100, 500, 1000, 2000];
 
@@ -121,6 +116,10 @@ export default function GiveFundModal({ onClose }: { onClose: () => void }) {
                 onChange={(event) => handleAmountChange(event.target.value)}
                 placeholder="Enter amount"
                 autoFocus
+                aria-invalid={Boolean(error)}
+                aria-describedby={
+                  error ? "funding-amount-error" : "funding-amount-hint"
+                }
                 className={cn(
                   "w-full rounded-xl border bg-white py-3 pl-10 pr-4 text-sm font-semibold text-gray-800 outline-none transition placeholder:font-normal placeholder:text-gray-400 focus:ring-4",
                   error
@@ -129,9 +128,12 @@ export default function GiveFundModal({ onClose }: { onClose: () => void }) {
                 )}
               />
             </div>
-            <p className="mt-1.5 text-xs text-gray-400">
-              Enter the amount you would like to contribute.
-            </p>
+            <FieldError id="funding-amount-error" message={error} />
+            {!error && (
+              <p id="funding-amount-hint" className="mt-1.5 text-xs text-gray-400">
+                Enter the amount you would like to contribute.
+              </p>
+            )}
           </div>
 
           {/* Predefined amount options */}
@@ -163,27 +165,8 @@ export default function GiveFundModal({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          {/* Validation error */}
-          {error && (
-            <p
-              role="alert"
-              className="flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600"
-            >
-              <CircleAlert size={17} className="mt-0.5 shrink-0" />
-              {error}
-            </p>
-          )}
-
           {/* Placeholder message */}
-          {notice && (
-            <p
-              role="status"
-              className="flex items-start gap-2 rounded-xl bg-sky-50 px-4 py-3 text-sm font-medium text-sky-800"
-            >
-              <Info size={17} className="mt-0.5 shrink-0" />
-              {notice}
-            </p>
-          )}
+          {notice && <InfoMessage>{notice}</InfoMessage>}
 
           {/* Actions */}
           <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row">

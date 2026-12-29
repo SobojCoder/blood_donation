@@ -17,6 +17,14 @@ import {
 } from "@/lib/api/donation-requests";
 import { authClient } from "@/lib/auth/auth-client";
 import DonationRequestModal from "@/components/donation-request-modal";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  ErrorState,
+  NetworkError,
+  isNetworkErrorMessage,
+} from "@/components/ui/error-state";
+import { CardGridSkeleton } from "@/components/ui/skeleton";
 
 export default function DonationRequestsPage() {
   const { data: session } = authClient.useSession();
@@ -24,8 +32,9 @@ export default function DonationRequestsPage() {
   const [requests, setRequests] = useState<DonationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [networkError, setNetworkError] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<DonationRequest | null>(
-    null
+    null,
   );
 
   // Load Donation Requests
@@ -33,11 +42,15 @@ export default function DonationRequestsPage() {
     try {
       setLoading(true);
       setError("");
+      setNetworkError(false);
 
       const data = await getDonationRequests();
       setRequests(data);
-    } catch {
-      setError("Failed to load donation requests.");
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to load donation requests.";
+      setNetworkError(isNetworkErrorMessage(message));
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -54,10 +67,16 @@ export default function DonationRequestsPage() {
         if (active) {
           setRequests(data);
           setError("");
+          setNetworkError(false);
         }
-      } catch {
+      } catch (err) {
         if (active) {
-          setError("Failed to load donation requests.");
+          const message =
+            err instanceof Error
+              ? err.message
+              : "Failed to load donation requests.";
+          setNetworkError(isNetworkErrorMessage(message));
+          setError(message);
         }
       } finally {
         if (active) {
@@ -74,14 +93,11 @@ export default function DonationRequestsPage() {
   }, []);
 
   // Show Only Pending Requests
-  const pendingRequests = requests.filter(
-    (item) => item.status === "pending"
-  );
+  const pendingRequests = requests.filter((item) => item.status === "pending");
 
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
-
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -96,14 +112,12 @@ export default function DonationRequestsPage() {
 
           <div className="flex gap-3">
             <button
+              type="button"
               onClick={loadRequests}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-gray-600 transition hover:bg-gray-100 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-gray-600 transition hover:bg-gray-100 disabled:cursor-wait disabled:opacity-50"
             >
-              <RefreshCw
-                size={17}
-                className={loading ? "animate-spin" : ""}
-              />
+              <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
               Refresh
             </button>
 
@@ -119,31 +133,27 @@ export default function DonationRequestsPage() {
 
         {/* Loading */}
         {loading && (
-          <div className="py-24 text-center">
-            <RefreshCw
-              className="mx-auto animate-spin text-rose-600"
-              size={30}
+          <div className="mt-8">
+            <CardGridSkeleton
+              count={6}
+              label="Loading donation requests..."
             />
-
-            <p className="mt-3 text-sm text-gray-500">
-              Loading donation requests...
-            </p>
           </div>
         )}
 
         {/* Error */}
         {!loading && error && (
-          <div className="mt-10 rounded-2xl bg-red-50 p-8 text-center">
-            <p className="font-semibold text-red-600">
-              {error}
-            </p>
-
-            <button
-              onClick={loadRequests}
-              className="mt-4 rounded-lg bg-rose-600 px-5 py-2 text-sm font-bold text-white"
-            >
-              Try Again
-            </button>
+          <div className="mt-8">
+            {networkError ? (
+              <NetworkError onRetry={loadRequests} />
+            ) : (
+              <ErrorState
+                title="Could not load donation requests"
+                description={error}
+                onRetry={loadRequests}
+                className="animate-fade-in"
+              />
+            )}
           </div>
         )}
 
@@ -158,20 +168,21 @@ export default function DonationRequestsPage() {
 
         {/* Empty */}
         {!loading && !error && pendingRequests.length === 0 && (
-          <div className="mt-8 rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
-            <Droplet
-              className="mx-auto text-rose-500"
-              size={40}
-            />
-
-            <h2 className="mt-4 text-xl font-bold text-gray-800">
-              No Pending Donation Requests
-            </h2>
-
-            <p className="mt-2 text-sm text-gray-500">
-              There are no pending donation requests available right now.
-            </p>
-          </div>
+          <EmptyState
+            icon={Droplet}
+            title="No pending donation requests"
+            description="There are no pending donation requests available right now. Check back later or create a request if someone needs help."
+            className="mt-8"
+            action={
+              <Link
+                href="/dashboard/donor/create-donation-request"
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700"
+              >
+                <Plus size={16} />
+                Create a request
+              </Link>
+            }
+          />
         )}
 
         {/* Donation Cards */}
@@ -185,10 +196,7 @@ export default function DonationRequestsPage() {
                 {/* Blood Group */}
                 <div className="flex items-center justify-between">
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50">
-                    <Droplet
-                      size={30}
-                      className="text-rose-600"
-                    />
+                    <Droplet size={30} className="text-rose-600" />
                   </div>
 
                   <span className="rounded-full bg-rose-50 px-4 py-2 text-sm font-extrabold text-rose-600">
@@ -252,9 +260,7 @@ export default function DonationRequestsPage() {
                     Status
                   </span>
 
-                  <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold capitalize text-amber-700">
-                    {item.status}
-                  </span>
+                  <StatusBadge status={item.status} />
                 </div>
 
                 {/* Response action: hidden for the request creator */}

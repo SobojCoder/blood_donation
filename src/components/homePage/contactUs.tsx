@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import {
   Heart,
   Phone,
@@ -12,11 +12,26 @@ import {
   MessageCircle,
   Clock,
 } from "lucide-react";
-import { FaFacebook, FaInstagram, FaLinkedin} from "react-icons/fa";
+import { FaFacebook, FaInstagram, FaLinkedin } from "react-icons/fa";
 import { BsYoutube } from "react-icons/bs";
+import {
+  ErrorMessage,
+  FieldError,
+  SuccessMessage,
+} from "@/components/ui/messages";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
+type ContactFieldName = "name" | "email" | "phone" | "subject" | "message";
+type ContactFieldErrors = Partial<Record<ContactFieldName, string>>;
+
+const contactFieldClass =
+  "w-full rounded-xl border border-gray-200 bg-white outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100 disabled:cursor-not-allowed disabled:bg-gray-50 aria-invalid:border-red-400 aria-invalid:ring-red-100";
 
 export default function ContactSection() {
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
 
   const [formData, setFormData] = useState({
     name: "",
@@ -27,26 +42,66 @@ export default function ContactSection() {
   });
 
   const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
+    const field = e.target.name as ContactFieldName;
+
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value,
+      [field]: e.target.value,
+    });
+    setSuccess("");
+    setError("");
+    setFieldErrors((previous) => {
+      if (!previous[field]) return previous;
+      return { ...previous, [field]: undefined };
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading) return;
+
+    const name = formData.name.trim();
+    const email = formData.email.trim();
+    const phone = formData.phone.trim();
+    const subject = formData.subject.trim();
+    const message = formData.message.trim();
+
+    const nextFieldErrors: ContactFieldErrors = {};
+
+    if (!name) {
+      nextFieldErrors.name = "Your name is required.";
+    }
+    if (!email) {
+      nextFieldErrors.email = "Email address is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      nextFieldErrors.email = "Enter a valid email address.";
+    }
+    if (phone && !/^[+\d][\d\s-]{6,}$/.test(phone)) {
+      nextFieldErrors.phone = "Enter a valid phone number.";
+    }
+    if (!subject) {
+      nextFieldErrors.subject = "Please select a subject.";
+    }
+    if (!message) {
+      nextFieldErrors.message = "Please write a message.";
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      setSuccess("");
+      return;
+    }
+
+    setFieldErrors({});
+    setError("");
+    setSuccess("");
     setLoading(true);
 
     try {
       // Connect your backend API here
-      console.log("Contact Form:", formData);
-
-      alert("Your message has been submitted successfully!");
-
+      setSuccess("Your message has been submitted successfully!");
       setFormData({
         name: "",
         email: "",
@@ -54,9 +109,8 @@ export default function ContactSection() {
         subject: "",
         message: "",
       });
-    } catch (error) {
-      console.error(error);
-      alert("Something went wrong. Please try again.");
+    } catch {
+      setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -290,7 +344,7 @@ export default function ContactSection() {
               </p>
 
               <a
-                href="/register"
+                href="/registration"
                 className="inline-flex items-center gap-2 bg-white text-red-600 px-6 py-3 rounded-xl font-semibold hover:bg-red-50 transition"
               >
                 Become a Donor <Send size={17} />
@@ -311,123 +365,216 @@ export default function ContactSection() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+              <fieldset
+                disabled={loading}
+                className="m-0 min-w-0 space-y-5 border-0 p-0"
+              >
+                {/* Name */}
+                <div>
+                  <label
+                    htmlFor="contact-name"
+                    className="block text-sm font-semibold text-gray-700 mb-2"
+                  >
+                    Your Name *
+                  </label>
 
-              {/* Name */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Your Name *
-                </label>
+                  <div className="relative">
+                    <User
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      size={19}
+                    />
 
-                <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={19} />
+                    <input
+                      id="contact-name"
+                      type="text"
+                      name="name"
+                      required
+                      value={formData.name}
+                      onChange={handleChange}
+                      placeholder="Enter your full name"
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={
+                        fieldErrors.name ? "contact-name-error" : undefined
+                      }
+                      className={`${contactFieldClass} pl-12 pr-4 py-3.5`}
+                    />
+                  </div>
+                  <FieldError
+                    id="contact-name-error"
+                    message={fieldErrors.name}
+                  />
+                </div>
 
-                  <input
-                    type="text"
-                    name="name"
+                {/* Email */}
+                <div>
+                  <label
+                    htmlFor="contact-email"
+                    className="block text-sm font-semibold text-gray-700 mb-2"
+                  >
+                    Email Address *
+                  </label>
+
+                  <div className="relative">
+                    <Mail
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      size={19}
+                    />
+
+                    <input
+                      id="contact-email"
+                      type="email"
+                      name="email"
+                      required
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="Enter your email"
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={
+                        fieldErrors.email ? "contact-email-error" : undefined
+                      }
+                      className={`${contactFieldClass} pl-12 pr-4 py-3.5`}
+                    />
+                  </div>
+                  <FieldError
+                    id="contact-email-error"
+                    message={fieldErrors.email}
+                  />
+                </div>
+
+                {/* Phone */}
+                <div>
+                  <label
+                    htmlFor="contact-phone"
+                    className="block text-sm font-semibold text-gray-700 mb-2"
+                  >
+                    Phone Number
+                  </label>
+
+                  <div className="relative">
+                    <Phone
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      size={19}
+                    />
+
+                    <input
+                      id="contact-phone"
+                      type="tel"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      placeholder="Enter your phone number"
+                      aria-invalid={Boolean(fieldErrors.phone)}
+                      aria-describedby={
+                        fieldErrors.phone ? "contact-phone-error" : undefined
+                      }
+                      className={`${contactFieldClass} pl-12 pr-4 py-3.5`}
+                    />
+                  </div>
+                  <FieldError
+                    id="contact-phone-error"
+                    message={fieldErrors.phone}
+                  />
+                </div>
+
+                {/* Subject */}
+                <div>
+                  <label
+                    htmlFor="contact-subject"
+                    className="block text-sm font-semibold text-gray-700 mb-2"
+                  >
+                    Subject *
+                  </label>
+
+                  <select
+                    id="contact-subject"
+                    name="subject"
                     required
-                    value={formData.name}
+                    value={formData.subject}
                     onChange={handleChange}
-                    placeholder="Enter your full name"
-                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
+                    aria-invalid={Boolean(fieldErrors.subject)}
+                    aria-describedby={
+                      fieldErrors.subject ? "contact-subject-error" : undefined
+                    }
+                    className={`${contactFieldClass} px-4 py-3.5`}
+                  >
+                    <option value="">Select a subject</option>
+                    <option value="Blood Donation">Blood Donation</option>
+                    <option value="Blood Request">Blood Request</option>
+                    <option value="Become a Donor">Become a Donor</option>
+                    <option value="Partnership">Partnership</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <FieldError
+                    id="contact-subject-error"
+                    message={fieldErrors.subject}
                   />
                 </div>
-              </div>
 
-              {/* Email */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Email Address *
-                </label>
+                {/* Message */}
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="block text-sm font-semibold text-gray-700 mb-2"
+                  >
+                    Your Message *
+                  </label>
 
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={19} />
+                  <div className="relative">
+                    <MessageCircle
+                      className="absolute left-4 top-4 text-gray-400"
+                      size={19}
+                    />
 
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="Enter your email"
-                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
+                    <textarea
+                      id="contact-message"
+                      name="message"
+                      required
+                      rows={5}
+                      value={formData.message}
+                      onChange={handleChange}
+                      placeholder="Write your message here..."
+                      aria-invalid={Boolean(fieldErrors.message)}
+                      aria-describedby={
+                        fieldErrors.message
+                          ? "contact-message-error"
+                          : undefined
+                      }
+                      className={`${contactFieldClass} pl-12 pr-4 py-3.5 resize-none`}
+                    />
+                  </div>
+                  <FieldError
+                    id="contact-message-error"
+                    message={fieldErrors.message}
                   />
                 </div>
-              </div>
+              </fieldset>
 
-              {/* Phone */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Phone Number
-                </label>
-
-                <div className="relative">
-                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={19} />
-
-                  <input
-                    type="tel"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    placeholder="Enter your phone number"
-                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
-                  />
-                </div>
-              </div>
-
-              {/* Subject */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Subject *
-                </label>
-
-                <select
-                  name="subject"
-                  required
-                  value={formData.subject}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-white outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
-                >
-                  <option value="">Select a subject</option>
-                  <option value="Blood Donation">Blood Donation</option>
-                  <option value="Blood Request">Blood Request</option>
-                  <option value="Become a Donor">Become a Donor</option>
-                  <option value="Partnership">Partnership</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-
-              {/* Message */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Your Message *
-                </label>
-
-                <div className="relative">
-                  <MessageCircle className="absolute left-4 top-4 text-gray-400" size={19} />
-
-                  <textarea
-                    name="message"
-                    required
-                    rows={5}
-                    value={formData.message}
-                    onChange={handleChange}
-                    placeholder="Write your message here..."
-                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none resize-none focus:border-red-500 focus:ring-2 focus:ring-red-100 transition"
-                  />
-                </div>
-              </div>
+              {success && (
+                <SuccessMessage onDismiss={() => setSuccess("")}>
+                  {success}
+                </SuccessMessage>
+              )}
+              {error && <ErrorMessage>{error}</ErrorMessage>}
 
               {/* Submit Button */}
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-3 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-4 rounded-xl transition duration-300 shadow-lg shadow-red-200"
+                className="w-full flex items-center justify-center gap-3 bg-red-600 hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 text-white font-semibold py-4 rounded-xl transition duration-300 shadow-lg shadow-red-200"
               >
-                {loading ? "Sending..." : "Send Message"}
-                {!loading && <Send size={19} />}
+                {loading ? (
+                  <>
+                    <LoadingSpinner size={19} />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    Send Message
+                    <Send size={19} />
+                  </>
+                )}
               </button>
-
             </form>
           </div>
         </div>
@@ -452,7 +599,7 @@ export default function ContactSection() {
           </div>
 
           <a
-            href="/register"
+            href="/registration"
             className="bg-red-600 hover:bg-red-700 text-white px-7 py-3 rounded-xl font-semibold transition"
           >
             Join Our Community

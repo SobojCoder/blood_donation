@@ -27,101 +27,15 @@ import DonationRequestsTable, {
   type DonationStatusFilter,
   type DonationsTab,
 } from "@/components/dashboard/donation-requests-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InlineErrorBanner } from "@/components/ui/error-state";
+import { TableSkeleton } from "@/components/ui/skeleton";
 
 const PAGE_SIZE = 5;
 
 function dedupeRequests(requests: DonationRequest[]) {
   return Array.from(
     new Map(requests.map((request) => [request._id, request])).values(),
-  );
-}
-
-function TableLoadingState() {
-  return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div className="animate-pulse space-y-3">
-        <div className="h-10 rounded-xl bg-gray-100" />
-        {[0, 1, 2].map((row) => (
-          <div key={row} className="h-16 rounded-xl bg-gray-50" />
-        ))}
-      </div>
-      <p className="mt-4 text-center text-sm text-gray-500">
-        Loading donation requests...
-      </p>
-    </div>
-  );
-}
-
-function EmptyState({
-  tab,
-  statusFilter,
-  onClearFilter,
-}: {
-  tab: DonationsTab;
-  statusFilter: DonationStatusFilter;
-  onClearFilter: () => void;
-}) {
-  const activeFilterLabel =
-    STATUS_FILTERS.find((filter) => filter.value === statusFilter)?.label ??
-    "selected";
-
-  return (
-    <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-        <Inbox size={24} />
-      </span>
-
-      {statusFilter !== "all" ? (
-        <>
-          <p className="mt-4 font-bold text-gray-900">
-            No {activeFilterLabel.toLowerCase()} requests in this tab.
-          </p>
-          <p className="mt-1 text-sm text-gray-500">
-            Try another status filter or view all requests.
-          </p>
-          <button
-            type="button"
-            onClick={onClearFilter}
-            className="mt-4 inline-flex items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-rose-700"
-          >
-            Clear filter
-          </button>
-        </>
-      ) : tab === "created" ? (
-        <>
-          <p className="mt-4 font-bold text-gray-900">
-            No donation requests created yet.
-          </p>
-          <p className="mt-1 text-sm text-gray-500">
-            Create a request when you need blood for someone you care about.
-          </p>
-          <Link
-            href="/dashboard/donor/create-donation-request"
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-rose-700"
-          >
-            <Plus size={16} />
-            Create a request
-          </Link>
-        </>
-      ) : (
-        <>
-          <p className="mt-4 font-bold text-gray-900">
-            No requests you agreed to donate to yet.
-          </p>
-          <p className="mt-1 text-sm text-gray-500">
-            Browse pending requests and respond to someone who needs your blood
-            group.
-          </p>
-          <Link
-            href="/donation-requests"
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-rose-700"
-          >
-            <HeartHandshake size={16} />
-            Browse pending requests
-          </Link>
-        </>
-      )}
-    </div>
   );
 }
 
@@ -270,9 +184,7 @@ export default function MyDonationsPage() {
 
   if (isPending) {
     return (
-      <p className="py-16 text-center text-sm text-gray-500">
-        Loading your donation requests...
-      </p>
+      <TableSkeleton rows={4} label="Loading your donation requests..." />
     );
   }
 
@@ -284,6 +196,9 @@ export default function MyDonationsPage() {
     statusFilter === "all"
       ? activeRequests
       : activeRequests.filter((item) => item.status === statusFilter);
+  const activeFilterLabel =
+    STATUS_FILTERS.find((filter) => filter.value === statusFilter)?.label ??
+    "selected";
 
   const totalPages = Math.max(
     1,
@@ -417,29 +332,65 @@ export default function MyDonationsPage() {
       </div>
 
       {error && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={loading}
-            className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
-          >
-            Try again
-          </button>
-        </div>
+        <InlineErrorBanner
+          className="mt-5"
+          message={error}
+          onRetry={handleRefresh}
+          retrying={loading}
+        />
       )}
 
       {/* Content */}
       <div className="mt-5">
         {loading ? (
-          <TableLoadingState />
+          <TableSkeleton rows={4} label="Loading donation requests..." />
         ) : filteredRequests.length === 0 ? (
-          <EmptyState
-            tab={activeTab}
-            statusFilter={statusFilter}
-            onClearFilter={() => selectStatus("all")}
-          />
+          statusFilter !== "all" ? (
+            <EmptyState
+              icon={Inbox}
+              title={`No ${activeFilterLabel.toLowerCase()} requests in this tab.`}
+              description="Try another status filter or view all requests."
+              action={
+                <button
+                  type="button"
+                  onClick={() => selectStatus("all")}
+                  className="inline-flex items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-rose-700"
+                >
+                  Clear filter
+                </button>
+              }
+            />
+          ) : activeTab === "created" ? (
+            <EmptyState
+              icon={Inbox}
+              title="No donation requests created yet."
+              description="Create a request when you need blood for someone you care about."
+              action={
+                <Link
+                  href="/dashboard/donor/create-donation-request"
+                  className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-rose-700"
+                >
+                  <Plus size={16} />
+                  Create a request
+                </Link>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={HeartHandshake}
+              title="No requests you agreed to donate to yet."
+              description="Browse pending requests and respond to someone who needs your blood group."
+              action={
+                <Link
+                  href="/donation-requests"
+                  className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-rose-700"
+                >
+                  <HeartHandshake size={16} />
+                  Browse pending requests
+                </Link>
+              }
+            />
+          )
         ) : (
           <>
             <DonationRequestsTable

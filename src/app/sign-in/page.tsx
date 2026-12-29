@@ -14,6 +14,8 @@ import {
   Droplet,
 } from "lucide-react";
 import { authClient } from "@/lib/auth/auth-client";
+import { FieldError, ErrorMessage } from "@/components/ui/messages";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 function safeCallbackUrl(value: string | null): string {
   if (value && value.startsWith("/") && !value.startsWith("//")) {
@@ -22,14 +24,22 @@ function safeCallbackUrl(value: string | null): string {
   return "/";
 }
 
+type FieldErrors = {
+  email?: string;
+  password?: string;
+};
+
 export default function SignInForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
+
     setError(null);
 
     const formData = new FormData(e.currentTarget);
@@ -37,12 +47,26 @@ export default function SignInForm() {
     const password = String(formData.get("password") ?? "");
     const rememberMe = formData.get("rememberMe") === "on";
 
-    if (!email || !password) {
-      setError("Please enter your email and password.");
+    const nextFieldErrors: FieldErrors = {};
+
+    if (!email) {
+      nextFieldErrors.email = "Email address is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      nextFieldErrors.email = "Enter a valid email address.";
+    }
+
+    if (!password) {
+      nextFieldErrors.password = "Password is required.";
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
       return;
     }
 
+    setFieldErrors({});
     setPending(true);
+
     try {
       const { error: signInError } = await authClient.signIn.email({
         email,
@@ -51,26 +75,28 @@ export default function SignInForm() {
       });
 
       if (signInError) {
-        toast.error(signInError.message || "Invalid email or password.");
+        setError(signInError.message || "Invalid email or password.");
         return;
       }
 
-      const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
+      const callbackUrl = new URLSearchParams(window.location.search).get(
+        "callbackUrl",
+      );
       toast.success("Welcome back!");
       router.push(safeCallbackUrl(callbackUrl));
       router.refresh();
     } catch {
-      toast.error("Something went wrong. Please try again.");
+      setError(
+        "We couldn't sign you in right now. Check your connection and try again.",
+      );
     } finally {
       setPending(false);
     }
-    console.log("Form submitted:", { email, password, rememberMe });
   }
 
   return (
     <section className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-red-50 flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
-
         {/* Logo */}
         <div className="text-center mb-8">
           <Link
@@ -90,7 +116,6 @@ export default function SignInForm() {
 
         {/* Form Card */}
         <div className="bg-white rounded-3xl shadow-xl shadow-red-100/60 border border-red-100 p-7 sm:p-9">
-
           <div className="text-center mb-8">
             <div className="mx-auto w-14 h-14 bg-red-50 rounded-2xl flex items-center justify-center mb-4">
               <Droplet size={30} className="text-red-600" />
@@ -105,11 +130,13 @@ export default function SignInForm() {
             </p>
           </div>
 
-          <form className="space-y-5" onSubmit={handleSubmit}>
-
+          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
             {/* Email */}
             <div>
-              <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
+              <label
+                htmlFor="email"
+                className="block text-sm font-semibold text-gray-700 mb-2"
+              >
                 Email Address
               </label>
 
@@ -126,14 +153,26 @@ export default function SignInForm() {
                   required
                   autoComplete="email"
                   placeholder="Enter your email"
-                  className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-4 focus:ring-red-50 transition text-gray-700"
+                  disabled={pending}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? "email-error" : undefined}
+                  onChange={() => {
+                    if (fieldErrors.email) {
+                      setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    }
+                  }}
+                  className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-4 focus:ring-red-50 transition text-gray-700 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 aria-invalid:border-red-400 aria-invalid:ring-red-100"
                 />
               </div>
+              <FieldError id="email-error" message={fieldErrors.email} />
             </div>
 
             {/* Password */}
             <div>
-              <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2">
+              <label
+                htmlFor="password"
+                className="block text-sm font-semibold text-gray-700 mb-2"
+              >
                 Password
               </label>
 
@@ -150,14 +189,28 @@ export default function SignInForm() {
                   required
                   autoComplete="current-password"
                   placeholder="Enter your password"
-                  className="w-full pl-12 pr-12 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-4 focus:ring-red-50 transition text-gray-700"
+                  disabled={pending}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={
+                    fieldErrors.password ? "password-error" : undefined
+                  }
+                  onChange={() => {
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        password: undefined,
+                      }));
+                    }
+                  }}
+                  className="w-full pl-12 pr-12 py-3.5 rounded-xl border border-gray-200 outline-none focus:border-red-500 focus:ring-4 focus:ring-red-50 transition text-gray-700 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 aria-invalid:border-red-400 aria-invalid:ring-red-100"
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  disabled={pending}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-600"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-600 disabled:opacity-50"
                 >
                   {showPassword ? (
                     <EyeOff size={19} />
@@ -166,6 +219,7 @@ export default function SignInForm() {
                   )}
                 </button>
               </div>
+              <FieldError id="password-error" message={fieldErrors.password} />
             </div>
 
             {/* Remember & Forgot */}
@@ -174,6 +228,7 @@ export default function SignInForm() {
                 <input
                   type="checkbox"
                   name="rememberMe"
+                  disabled={pending}
                   className="w-4 h-4 accent-red-600"
                 />
                 Remember me
@@ -187,14 +242,7 @@ export default function SignInForm() {
               </Link>
             </div>
 
-            {error && (
-              <div
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
-              >
-                {error}
-              </div>
-            )}
+            {error && <ErrorMessage>{error}</ErrorMessage>}
 
             {/* Submit */}
             <button
@@ -202,8 +250,17 @@ export default function SignInForm() {
               disabled={pending}
               className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold py-3.5 rounded-xl transition duration-300 shadow-lg shadow-red-200 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {pending ? "Signing in..." : "Sign In"}
-              <ArrowRight size={19} />
+              {pending ? (
+                <>
+                  <LoadingSpinner size={19} />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  Sign In
+                  <ArrowRight size={19} />
+                </>
+              )}
             </button>
           </form>
 
@@ -225,7 +282,6 @@ export default function SignInForm() {
         <p className="text-center text-xs text-gray-400 mt-7">
           Together, we can save lives. ❤️
         </p>
-
       </div>
     </section>
   );

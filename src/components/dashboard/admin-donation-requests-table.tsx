@@ -14,13 +14,11 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  CircleAlert,
   Clock,
   Droplet,
   Eye,
   HeartHandshake,
   Inbox,
-  LoaderCircle,
   Mail,
   Pencil,
   RefreshCw,
@@ -47,9 +45,16 @@ import {
   type UpdateDonationRequest,
 } from "@/lib/action/donation-requests";
 import {
-  STATUS_LABELS,
+  DONATION_STATUS_LABELS as STATUS_LABELS,
+  DONATION_STATUS_STYLES as STATUS_SELECT_STYLES,
   StatusBadge,
-} from "@/components/dashboard/donation-requests-table";
+} from "@/components/ui/status-badge";
+import { TableSkeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState, InlineErrorBanner } from "@/components/ui/error-state";
+import { ErrorMessage, FieldError } from "@/components/ui/messages";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 const PAGE_SIZE = 8;
 
@@ -60,15 +65,8 @@ const STATUSES: DonationRequestStatus[] = [
   "canceled",
 ];
 
-const STATUS_SELECT_STYLES: Record<DonationRequestStatus, string> = {
-  pending: "bg-amber-50 text-amber-700",
-  inprogress: "bg-sky-50 text-sky-700",
-  done: "bg-emerald-50 text-emerald-700",
-  canceled: "bg-gray-100 text-gray-500",
-};
-
 const fieldClass =
-  "w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-50";
+  "w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-50 disabled:cursor-not-allowed disabled:bg-gray-50 aria-invalid:border-red-400 aria-invalid:ring-red-100";
 
 const labelClass = "mb-1.5 block text-sm font-semibold text-gray-700";
 
@@ -145,97 +143,6 @@ function to12HourTime(value: string) {
   });
 }
 
-/* ------------------------------- Skeleton ------------------------------- */
-
-function TableSkeleton() {
-  return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div className="animate-pulse space-y-3">
-        <div className="h-10 rounded-xl bg-gray-100" />
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div key={index} className="h-16 rounded-xl bg-gray-50" />
-        ))}
-      </div>
-      <p className="mt-4 text-center text-sm text-gray-500">
-        Loading donation requests...
-      </p>
-    </div>
-  );
-}
-
-/* ------------------------------ Empty state ----------------------------- */
-
-function EmptyState({
-  hasFilters,
-  onReset,
-}: {
-  hasFilters: boolean;
-  onReset: () => void;
-}) {
-  return (
-    <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-        {hasFilters ? <SearchX size={26} /> : <Inbox size={26} />}
-      </span>
-
-      <h2 className="mt-4 text-lg font-bold text-gray-900">
-        {hasFilters
-          ? "No donation requests match your filters"
-          : "No donation requests found"}
-      </h2>
-      <p className="mx-auto mt-1 max-w-md text-sm text-gray-500">
-        {hasFilters
-          ? "Try a different search term or reset the filters to see all requests."
-          : "When users create donation requests, they will appear here for you to manage."}
-      </p>
-
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={onReset}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700"
-        >
-          <RotateCcw size={15} />
-          Reset Filters
-        </button>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------ Error state ----------------------------- */
-
-function LoadErrorState({
-  message,
-  retrying,
-  onRetry,
-}: {
-  message: string;
-  retrying: boolean;
-  onRetry: () => void;
-}) {
-  return (
-    <div className="rounded-2xl border border-red-100 bg-white p-10 text-center shadow-sm">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
-        <CircleAlert size={26} />
-      </span>
-      <h2 className="mt-4 text-lg font-bold text-gray-900">
-        Could not load donation requests
-      </h2>
-      <p className="mx-auto mt-1 max-w-md text-sm text-gray-500">{message}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        disabled={retrying}
-        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:cursor-wait disabled:opacity-60"
-      >
-        <RefreshCw size={15} className={retrying ? "animate-spin" : ""} />
-        Try Again
-      </button>
-    </div>
-  );
-}
-
 /* ------------------------------ Edit modal ------------------------------ */
 
 type EditFormState = {
@@ -264,6 +171,8 @@ function getEditForm(request: DonationRequest): EditFormState {
   };
 }
 
+type EditFieldErrors = Partial<Record<keyof EditFormState, string>>;
+
 function EditRequestModal({
   request,
   onClose,
@@ -276,12 +185,18 @@ function EditRequestModal({
   const [form, setForm] = useState<EditFormState>(() => getEditForm(request));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<EditFieldErrors>({});
 
   function updateField<K extends keyof EditFormState>(
     field: K,
     value: EditFormState[K],
   ) {
     setForm((previous) => ({ ...previous, [field]: value }));
+    setError("");
+    setFieldErrors((previous) => {
+      if (!previous[field]) return previous;
+      return { ...previous, [field]: undefined };
+    });
   }
 
   function closeModal() {
@@ -298,29 +213,48 @@ function EditRequestModal({
     const recipientUpazila = form.recipientUpazila.trim();
     const hospitalName = form.hospitalName.trim();
     const hospitalAddress = form.hospitalAddress.trim();
+    const bloodGroup = form.bloodGroup;
+    const donationDateValue = form.donationDate;
+    const donationTimeValue = form.donationTime;
 
-    if (
-      !recipientName ||
-      !recipientDistrict ||
-      !recipientUpazila ||
-      !hospitalName ||
-      !hospitalAddress
-    ) {
-      setError("Please fill in all required fields.");
+    const nextFieldErrors: EditFieldErrors = {};
+
+    if (!recipientName) {
+      nextFieldErrors.recipientName = "Recipient name is required.";
+    }
+    if (!bloodGroup) {
+      nextFieldErrors.bloodGroup = "Please select a blood group.";
+    }
+    if (!recipientDistrict) {
+      nextFieldErrors.recipientDistrict = "District is required.";
+    }
+    if (!recipientUpazila) {
+      nextFieldErrors.recipientUpazila = "Upazila is required.";
+    }
+    if (!hospitalName) {
+      nextFieldErrors.hospitalName = "Hospital name is required.";
+    }
+    if (!hospitalAddress) {
+      nextFieldErrors.hospitalAddress = "Hospital address is required.";
+    }
+    if (!donationDateValue) {
+      nextFieldErrors.donationDate = "Donation date is required.";
+    } else if (Number.isNaN(new Date(donationDateValue).getTime())) {
+      nextFieldErrors.donationDate = "Please enter a valid donation date.";
+    }
+    if (!donationTimeValue) {
+      nextFieldErrors.donationTime = "Donation time is required.";
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      setError("Please fix the highlighted fields before saving.");
       return;
     }
 
-    if (!form.bloodGroup || !form.donationDate || !form.donationTime) {
-      setError("Blood group, donation date and donation time are required.");
-      return;
-    }
+    if (!bloodGroup || !donationDateValue || !donationTimeValue) return;
 
-    const donationDate = new Date(form.donationDate);
-
-    if (Number.isNaN(donationDate.getTime())) {
-      setError("Please enter a valid donation date.");
-      return;
-    }
+    const donationDate = new Date(donationDateValue);
 
     const payload: UpdateDonationRequest = {
       recipientName,
@@ -328,12 +262,13 @@ function EditRequestModal({
       recipientUpazila,
       hospitalName,
       hospitalAddress,
-      bloodGroup: form.bloodGroup,
+      bloodGroup,
       donationDate: donationDate.toISOString(),
-      donationTime: to12HourTime(form.donationTime),
+      donationTime: to12HourTime(donationTimeValue),
       requestMessage: form.requestMessage.trim(),
     };
 
+    setFieldErrors({});
     setSaving(true);
     setError("");
 
@@ -391,200 +326,278 @@ function EditRequestModal({
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-          {/* Recipient */}
-          <section>
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">
-              Recipient Information
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="edit-recipientName" className={labelClass}>
-                  Recipient Name
-                </label>
-                <input
-                  id="edit-recipientName"
-                  type="text"
-                  required
-                  value={form.recipientName}
-                  onChange={(event) =>
-                    updateField("recipientName", event.target.value)
-                  }
-                  placeholder="Enter recipient name"
-                  className={fieldClass}
-                />
-              </div>
+        <form onSubmit={handleSubmit} className="mt-6 space-y-6" noValidate>
+          <fieldset
+            disabled={saving}
+            className="m-0 min-w-0 space-y-6 border-0 p-0"
+          >
+            {/* Recipient */}
+            <section>
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">
+                Recipient Information
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="edit-recipientName" className={labelClass}>
+                    Recipient Name
+                  </label>
+                  <input
+                    id="edit-recipientName"
+                    type="text"
+                    required
+                    value={form.recipientName}
+                    aria-invalid={Boolean(fieldErrors.recipientName)}
+                    aria-describedby={
+                      fieldErrors.recipientName
+                        ? "edit-recipientName-error"
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("recipientName", event.target.value)
+                    }
+                    placeholder="Enter recipient name"
+                    className={fieldClass}
+                  />
+                  <FieldError
+                    id="edit-recipientName-error"
+                    message={fieldErrors.recipientName}
+                  />
+                </div>
 
-              <div>
-                <label htmlFor="edit-bloodGroup" className={labelClass}>
-                  Blood Group
-                </label>
-                <select
-                  id="edit-bloodGroup"
-                  required
-                  value={form.bloodGroup}
-                  onChange={(event) =>
-                    updateField(
-                      "bloodGroup",
-                      event.target.value as BloodGroup | "",
-                    )
-                  }
-                  className={`${fieldClass} cursor-pointer`}
-                >
-                  <option value="" disabled>
-                    Select blood group
-                  </option>
-                  {BLOOD_GROUPS.map((group) => (
-                    <option key={group} value={group}>
-                      {group}
+                <div>
+                  <label htmlFor="edit-bloodGroup" className={labelClass}>
+                    Blood Group
+                  </label>
+                  <select
+                    id="edit-bloodGroup"
+                    required
+                    value={form.bloodGroup}
+                    aria-invalid={Boolean(fieldErrors.bloodGroup)}
+                    aria-describedby={
+                      fieldErrors.bloodGroup
+                        ? "edit-bloodGroup-error"
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateField(
+                        "bloodGroup",
+                        event.target.value as BloodGroup | "",
+                      )
+                    }
+                    className={`${fieldClass} cursor-pointer`}
+                  >
+                    <option value="" disabled>
+                      Select blood group
                     </option>
-                  ))}
-                </select>
+                    {BLOOD_GROUPS.map((group) => (
+                      <option key={group} value={group}>
+                        {group}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError
+                    id="edit-bloodGroup-error"
+                    message={fieldErrors.bloodGroup}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-recipientDistrict" className={labelClass}>
+                    District
+                  </label>
+                  <input
+                    id="edit-recipientDistrict"
+                    type="text"
+                    required
+                    value={form.recipientDistrict}
+                    aria-invalid={Boolean(fieldErrors.recipientDistrict)}
+                    aria-describedby={
+                      fieldErrors.recipientDistrict
+                        ? "edit-recipientDistrict-error"
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("recipientDistrict", event.target.value)
+                    }
+                    placeholder="Enter district"
+                    className={fieldClass}
+                  />
+                  <FieldError
+                    id="edit-recipientDistrict-error"
+                    message={fieldErrors.recipientDistrict}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-recipientUpazila" className={labelClass}>
+                    Upazila
+                  </label>
+                  <input
+                    id="edit-recipientUpazila"
+                    type="text"
+                    required
+                    value={form.recipientUpazila}
+                    aria-invalid={Boolean(fieldErrors.recipientUpazila)}
+                    aria-describedby={
+                      fieldErrors.recipientUpazila
+                        ? "edit-recipientUpazila-error"
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("recipientUpazila", event.target.value)
+                    }
+                    placeholder="Enter upazila"
+                    className={fieldClass}
+                  />
+                  <FieldError
+                    id="edit-recipientUpazila-error"
+                    message={fieldErrors.recipientUpazila}
+                  />
+                </div>
               </div>
+            </section>
 
-              <div>
-                <label htmlFor="edit-recipientDistrict" className={labelClass}>
-                  District
-                </label>
-                <input
-                  id="edit-recipientDistrict"
-                  type="text"
-                  required
-                  value={form.recipientDistrict}
-                  onChange={(event) =>
-                    updateField("recipientDistrict", event.target.value)
-                  }
-                  placeholder="Enter district"
-                  className={fieldClass}
-                />
+            {/* Hospital */}
+            <section>
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">
+                Hospital Information
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="edit-hospitalName" className={labelClass}>
+                    Hospital Name
+                  </label>
+                  <input
+                    id="edit-hospitalName"
+                    type="text"
+                    required
+                    value={form.hospitalName}
+                    aria-invalid={Boolean(fieldErrors.hospitalName)}
+                    aria-describedby={
+                      fieldErrors.hospitalName
+                        ? "edit-hospitalName-error"
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("hospitalName", event.target.value)
+                    }
+                    placeholder="Enter hospital name"
+                    className={fieldClass}
+                  />
+                  <FieldError
+                    id="edit-hospitalName-error"
+                    message={fieldErrors.hospitalName}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-hospitalAddress" className={labelClass}>
+                    Hospital Address
+                  </label>
+                  <input
+                    id="edit-hospitalAddress"
+                    type="text"
+                    required
+                    value={form.hospitalAddress}
+                    aria-invalid={Boolean(fieldErrors.hospitalAddress)}
+                    aria-describedby={
+                      fieldErrors.hospitalAddress
+                        ? "edit-hospitalAddress-error"
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("hospitalAddress", event.target.value)
+                    }
+                    placeholder="Enter hospital address"
+                    className={fieldClass}
+                  />
+                  <FieldError
+                    id="edit-hospitalAddress-error"
+                    message={fieldErrors.hospitalAddress}
+                  />
+                </div>
               </div>
+            </section>
 
-              <div>
-                <label htmlFor="edit-recipientUpazila" className={labelClass}>
-                  Upazila
-                </label>
-                <input
-                  id="edit-recipientUpazila"
-                  type="text"
-                  required
-                  value={form.recipientUpazila}
-                  onChange={(event) =>
-                    updateField("recipientUpazila", event.target.value)
-                  }
-                  placeholder="Enter upazila"
-                  className={fieldClass}
-                />
+            {/* Schedule */}
+            <section>
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">
+                Donation Schedule
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="edit-donationDate" className={labelClass}>
+                    Donation Date
+                  </label>
+                  <input
+                    id="edit-donationDate"
+                    type="date"
+                    required
+                    value={form.donationDate}
+                    aria-invalid={Boolean(fieldErrors.donationDate)}
+                    aria-describedby={
+                      fieldErrors.donationDate
+                        ? "edit-donationDate-error"
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("donationDate", event.target.value)
+                    }
+                    className={fieldClass}
+                  />
+                  <FieldError
+                    id="edit-donationDate-error"
+                    message={fieldErrors.donationDate}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-donationTime" className={labelClass}>
+                    Donation Time
+                  </label>
+                  <input
+                    id="edit-donationTime"
+                    type="time"
+                    required
+                    value={form.donationTime}
+                    aria-invalid={Boolean(fieldErrors.donationTime)}
+                    aria-describedby={
+                      fieldErrors.donationTime
+                        ? "edit-donationTime-error"
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateField("donationTime", event.target.value)
+                    }
+                    className={fieldClass}
+                  />
+                  <FieldError
+                    id="edit-donationTime-error"
+                    message={fieldErrors.donationTime}
+                  />
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          {/* Hospital */}
-          <section>
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">
-              Hospital Information
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="edit-hospitalName" className={labelClass}>
-                  Hospital Name
-                </label>
-                <input
-                  id="edit-hospitalName"
-                  type="text"
-                  required
-                  value={form.hospitalName}
-                  onChange={(event) =>
-                    updateField("hospitalName", event.target.value)
-                  }
-                  placeholder="Enter hospital name"
-                  className={fieldClass}
-                />
-              </div>
+            {/* Message */}
+            <section>
+              <label htmlFor="edit-requestMessage" className={labelClass}>
+                Request Message
+              </label>
+              <textarea
+                id="edit-requestMessage"
+                rows={3}
+                value={form.requestMessage}
+                onChange={(event) =>
+                  updateField("requestMessage", event.target.value)
+                }
+                placeholder="Write additional information about the patient..."
+                className={fieldClass}
+              />
+            </section>
+          </fieldset>
 
-              <div>
-                <label htmlFor="edit-hospitalAddress" className={labelClass}>
-                  Hospital Address
-                </label>
-                <input
-                  id="edit-hospitalAddress"
-                  type="text"
-                  required
-                  value={form.hospitalAddress}
-                  onChange={(event) =>
-                    updateField("hospitalAddress", event.target.value)
-                  }
-                  placeholder="Enter hospital address"
-                  className={fieldClass}
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Schedule */}
-          <section>
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">
-              Donation Schedule
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="edit-donationDate" className={labelClass}>
-                  Donation Date
-                </label>
-                <input
-                  id="edit-donationDate"
-                  type="date"
-                  required
-                  value={form.donationDate}
-                  onChange={(event) =>
-                    updateField("donationDate", event.target.value)
-                  }
-                  className={fieldClass}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="edit-donationTime" className={labelClass}>
-                  Donation Time
-                </label>
-                <input
-                  id="edit-donationTime"
-                  type="time"
-                  required
-                  value={form.donationTime}
-                  onChange={(event) =>
-                    updateField("donationTime", event.target.value)
-                  }
-                  className={fieldClass}
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Message */}
-          <section>
-            <label htmlFor="edit-requestMessage" className={labelClass}>
-              Request Message
-            </label>
-            <textarea
-              id="edit-requestMessage"
-              rows={3}
-              value={form.requestMessage}
-              onChange={(event) =>
-                updateField("requestMessage", event.target.value)
-              }
-              placeholder="Write additional information about the patient..."
-              className={fieldClass}
-            />
-          </section>
-
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
-            >
-              {error}
-            </div>
-          )}
+          {error && <ErrorMessage>{error}</ErrorMessage>}
 
           <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:justify-end">
             <button
@@ -603,7 +616,7 @@ function EditRequestModal({
             >
               {saving ? (
                 <>
-                  <LoaderCircle size={16} className="animate-spin" />
+                  <LoadingSpinner size={16} />
                   Saving...
                 </>
               ) : (
@@ -709,7 +722,7 @@ function ViewRequestModal({
 
         {refreshing && (
           <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-gray-400">
-            <LoaderCircle size={13} className="animate-spin" />
+            <LoadingSpinner size={13} />
             Refreshing latest details...
           </p>
         )}
@@ -839,86 +852,6 @@ function ViewRequestModal({
               Edit Request
             </button>
           )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ---------------------------- Delete dialog ----------------------------- */
-
-function DeleteRequestModal({
-  request,
-  deleting,
-  onCancel,
-  onConfirm,
-}: {
-  request: DonationRequest;
-  deleting: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={() => {
-        if (!deleting) onCancel();
-      }}
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="delete-request-title"
-    >
-      <div
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:p-7"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-          <Trash2 size={22} />
-        </div>
-
-        <h2
-          id="delete-request-title"
-          className="mt-4 text-center text-lg font-extrabold text-gray-900"
-        >
-          Delete Donation Request?
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-500">
-          Are you sure you want to permanently delete the donation request for{" "}
-          <span className="font-bold text-gray-800">
-            {request.recipientName}
-          </span>{" "}
-          requested by{" "}
-          <span className="font-bold text-gray-800">{request.requester}</span>?
-          This action cannot be undone.
-        </p>
-
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={deleting}
-            className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-600 transition hover:bg-gray-50 disabled:opacity-60"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={deleting}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {deleting ? (
-              <>
-                <LoaderCircle size={15} className="animate-spin" />
-                Deleting...
-              </>
-            ) : (
-              <>
-                <Trash2 size={15} />
-                Delete Permanently
-              </>
-            )}
-          </button>
         </div>
       </div>
     </div>
@@ -1271,36 +1204,50 @@ export default function AdminDonationRequestsTable({
 
       {/* Error banner when old data is still on screen */}
       {error && requests.length > 0 && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-          <span className="flex items-center gap-2">
-            <CircleAlert size={16} />
-            {error}
-          </span>
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
-          >
-            Try again
-          </button>
-        </div>
+        <InlineErrorBanner
+          className="mt-5"
+          message={error}
+          onRetry={handleRefresh}
+          retrying={refreshing}
+        />
       )}
 
       {/* Content */}
       <div className="mt-5">
         {loading ? (
-          <TableSkeleton />
+          <TableSkeleton rows={6} label="Loading donation requests..." />
         ) : error && requests.length === 0 ? (
-          <LoadErrorState
-            message={error}
-            retrying={refreshing}
+          <ErrorState
+            title="Could not load donation requests"
+            description={error}
             onRetry={handleRefresh}
+            retrying={refreshing}
           />
         ) : filteredRequests.length === 0 ? (
           <EmptyState
-            hasFilters={hasActiveFilters}
-            onReset={handleResetFilters}
+            icon={hasActiveFilters ? SearchX : Inbox}
+            title={
+              hasActiveFilters
+                ? "No donation requests match your filters"
+                : "No donation requests found"
+            }
+            description={
+              hasActiveFilters
+                ? "Try a different search term or reset the filters to see all requests."
+                : "When users create donation requests, they will appear here for you to manage."
+            }
+            action={
+              hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700"
+                >
+                  <RotateCcw size={15} />
+                  Reset Filters
+                </button>
+              ) : undefined
+            }
           />
         ) : (
           <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -1440,10 +1387,7 @@ export default function AdminDonationRequestsTable({
 
                             {updating && (
                               <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-gray-400">
-                                <LoaderCircle
-                                  size={11}
-                                  className="animate-spin"
-                                />
+                                <LoadingSpinner size={11} />
                                 Updating...
                               </p>
                             )}
@@ -1577,9 +1521,28 @@ export default function AdminDonationRequestsTable({
 
       {/* Delete confirmation */}
       {deleteRequest && (
-        <DeleteRequestModal
-          request={deleteRequest}
-          deleting={deleting}
+        <ConfirmationDialog
+          titleId="delete-request-title"
+          title="Delete Donation Request?"
+          description={
+            <>
+              Are you sure you want to permanently delete the donation request
+              for{" "}
+              <span className="font-bold text-gray-800">
+                {deleteRequest.recipientName}
+              </span>{" "}
+              requested by{" "}
+              <span className="font-bold text-gray-800">
+                {deleteRequest.requester}
+              </span>
+              ? This action cannot be undone.
+            </>
+          }
+          confirmLabel="Delete Permanently"
+          loadingLabel="Deleting..."
+          icon={Trash2}
+          tone="danger"
+          loading={deleting}
           onCancel={() => {
             if (!deleting) setDeleteId(null);
           }}

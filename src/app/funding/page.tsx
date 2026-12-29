@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import UserAvatar from "@/components/user-avatar";
 import GiveFundModal from "@/components/funding/give-fund-modal";
+import { EmptyState } from "@/components/ui/empty-state";
 
 type FundingRecord = {
   id: string;
@@ -81,22 +82,6 @@ function formatFundingDate(date: string) {
   });
 }
 
-function FundingEmptyState() {
-  return (
-    <div className="border-t border-gray-100 px-4 py-14 text-center">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-        <Inbox size={26} />
-      </span>
-      <h3 className="mt-4 text-lg font-bold text-gray-900">
-        No funding records yet
-      </h3>
-      <p className="mx-auto mt-1 max-w-md text-sm text-gray-500">
-        Funding contributions will appear here once donors start giving.
-      </p>
-    </div>
-  );
-}
-
 export default function FundingPage() {
   const [isGiveFundOpen, setIsGiveFundOpen] = useState(false);
 
@@ -155,7 +140,14 @@ export default function FundingPage() {
             </div>
 
             {fundingRecords.length === 0 ? (
-              <FundingEmptyState />
+              <div className="border-t border-gray-100 px-4 py-10">
+                <EmptyState
+                  icon={Inbox}
+                  title="No funding records yet"
+                  description="Funding contributions will appear here once donors start giving."
+                  className="border-0"
+                />
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[620px] text-left text-sm">

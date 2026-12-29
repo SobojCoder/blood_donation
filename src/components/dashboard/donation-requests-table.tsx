@@ -9,27 +9,28 @@ import {
   UserRound,
 } from "lucide-react";
 import type { DonationRequest } from "@/lib/api/donation-requests";
+import {
+  DONATION_STATUS_LABELS,
+  DONATION_STATUS_STYLES,
+  StatusBadge as SharedStatusBadge,
+} from "@/components/ui/status-badge";
 
 export type DonationRequestStatus = DonationRequest["status"];
 export type DonationStatusFilter = "all" | DonationRequestStatus;
 export type DonationsTab = "created" | "willDonate";
 
-export const STATUS_LABELS: Record<DonationRequestStatus, string> = {
-  pending: "Pending",
-  inprogress: "In Progress",
-  done: "Done",
-  canceled: "Canceled",
-};
+export const STATUS_LABELS: Record<DonationRequestStatus, string> =
+  DONATION_STATUS_LABELS;
 
 export const STATUS_FILTERS: {
   value: DonationStatusFilter;
   label: string;
 }[] = [
   { value: "all", label: "All" },
-  { value: "pending", label: "Pending" },
-  { value: "inprogress", label: "In Progress" },
-  { value: "done", label: "Done" },
-  { value: "canceled", label: "Canceled" },
+  { value: "pending", label: STATUS_LABELS.pending },
+  { value: "inprogress", label: STATUS_LABELS.inprogress },
+  { value: "done", label: STATUS_LABELS.done },
+  { value: "canceled", label: STATUS_LABELS.canceled },
 ];
 
 export const NEXT_STATUSES: Record<
@@ -53,21 +54,10 @@ function nextStatusLabel(
   return STATUS_LABELS[nextStatus];
 }
 
-const STATUS_STYLES: Record<DonationRequestStatus, string> = {
-  pending: "bg-amber-50 text-amber-700",
-  inprogress: "bg-sky-50 text-sky-700",
-  done: "bg-emerald-50 text-emerald-700",
-  canceled: "bg-gray-100 text-gray-500",
-};
+const STATUS_STYLES = DONATION_STATUS_STYLES;
 
 export function StatusBadge({ status }: { status: DonationRequestStatus }) {
-  return (
-    <span
-      className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${STATUS_STYLES[status]}`}
-    >
-      {STATUS_LABELS[status]}
-    </span>
-  );
+  return <SharedStatusBadge status={status} />;
 }
 
 function formatDate(value: string) {

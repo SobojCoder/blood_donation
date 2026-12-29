@@ -253,6 +253,43 @@
   animation: tubeFlow 3s linear infinite;
 }
 
+/* Skeleton shimmer */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    #f3f4f6 25%,
+    #f9fafb 37%,
+    #f3f4f6 63%
+  );
+  background-size: 400% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
+}
+
+/* Subtle state fade */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInUp 0.25s ease-out both;
+}
+
 /* Reduced motion accessibility */
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-float,
@@ -261,7 +298,9 @@
   .animate-blood-pulse,
   .animate-glow,
   .animate-slide-up,
-  .animate-tube-flow {
+  .animate-tube-flow,
+  .skeleton-shimmer,
+  .animate-fade-in {
     animation: none !important;
   }
 }
