@@ -76,23 +76,41 @@ export default function Chatbot() {
         }),
       });
 
-      const data: ChatResponse = await response.json();
+      const rawText = await response.text();
+      let data: ChatResponse = {};
 
-      if (!response.ok) {
-        throw new Error(data.error || "Request failed");
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as ChatResponse;
+        } catch {
+          throw new Error(
+            response.ok
+              ? "সার্ভার থেকে invalid response এসেছে। আবার চেষ্টা করুন।"
+              : `Request failed (${response.status})`
+          );
+        }
       }
 
-      if (!data.reply) {
-        throw new Error("No response received.");
-      }
+      const reply =
+        typeof data.reply === "string" ? data.reply.trim() : "";
 
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: data.reply!,
-        },
-      ]);
+      // Always display any valid answer returned by the backend, even if the
+      // response carries a non-2xx status.
+      if (reply) {
+        setMessages((previous) => [
+          ...previous,
+          {
+            role: "assistant",
+            content: reply,
+          },
+        ]);
+      } else if (!response.ok) {
+        throw new Error(data.error || `Request failed (${response.status})`);
+      } else {
+        throw new Error(
+          data.error || "দুঃখিত, কোনো উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।"
+        );
+      }
     } catch (err: unknown) {
       setError(
         err instanceof Error
