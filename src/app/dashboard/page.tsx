@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/auth-client";
 import { isDashboardRole } from "@/lib/dashboard";
+import RoleOverview from "@/components/dashboard/role-overview";
+import { OverviewSkeleton } from "@/components/ui/skeleton";
 
 export default function DashboardIndexPage() {
-  const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
 
-  useEffect(() => {
-    if (isPending) return;
-    const role = isDashboardRole(session?.user.role) ? session.user.role : "donor";
-    router.replace(`/dashboard/${role}`);
-  }, [isPending, session, router]);
+  if (isPending) {
+    return <OverviewSkeleton label="Loading your dashboard..." />;
+  }
 
-  return null;
+  if (!session?.user) {
+    return null;
+  }
+
+  const role = isDashboardRole(session.user.role) ? session.user.role : "donor";
+
+  return <RoleOverview role={role} />;
 }

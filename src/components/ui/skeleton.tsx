@@ -148,59 +148,39 @@ export function OverviewSkeleton({
         <SkeletonLoader className="mt-3 h-4 w-full max-w-xl" />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, index) => (
           <div
             key={index}
-            className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm"
+            className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6"
           >
-            <SkeletonLoader className="h-10 w-10" rounded="rounded-2xl" />
-            <SkeletonLoader className="mt-4 h-7 w-20" />
-            <SkeletonLoader className="mt-2 h-4 w-28" />
-            <SkeletonLoader className="mt-2 h-3 w-24" />
+            <SkeletonLoader className="h-12 w-12" rounded="rounded-2xl" />
+            <SkeletonLoader className="mt-5 h-8 w-28" />
+            <SkeletonLoader className="mt-2 h-4 w-40 max-w-full" />
+            <SkeletonLoader className="mt-2 h-3 w-32 max-w-full" />
           </div>
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6 lg:col-span-3">
-          <div className="flex items-center justify-between">
-            <SkeletonLoader className="h-5 w-32" />
-            <SkeletonLoader className="h-3 w-16" />
-          </div>
-          <div className="mt-4 space-y-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-3 rounded-2xl border border-gray-50 bg-gray-50/60 p-3.5"
-              >
-                <SkeletonLoader className="h-9 w-9 shrink-0" rounded="rounded-xl" />
-                <div className="flex-1 space-y-2">
-                  <SkeletonLoader className="h-4 w-1/2" />
-                  <SkeletonLoader className="h-3 w-1/3" />
-                </div>
-                <SkeletonLoader className="h-3 w-12" />
-              </div>
-            ))}
-          </div>
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="border-b border-gray-100 px-5 py-5 sm:px-6">
+          <SkeletonLoader className="h-5 w-56" />
+          <SkeletonLoader className="mt-2 h-4 w-72 max-w-full" />
         </div>
-
-        <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6 lg:col-span-2">
-          <SkeletonLoader className="h-5 w-28" />
-          <div className="mt-4 space-y-2.5">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-3 rounded-2xl border border-gray-100 p-3.5"
-              >
-                <SkeletonLoader className="h-9 w-9 shrink-0" rounded="rounded-xl" />
-                <div className="flex-1 space-y-2">
-                  <SkeletonLoader className="h-4 w-2/3" />
-                  <SkeletonLoader className="h-3 w-1/2" />
-                </div>
+        <div className="space-y-3 p-5 sm:p-6">
+          <SkeletonLoader className="h-10" rounded="rounded-lg" />
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div
+              key={index}
+              className="grid grid-cols-[1fr_auto] items-center gap-4 py-2"
+            >
+              <div className="space-y-2">
+                <SkeletonLoader className="h-4 w-40 max-w-full" />
+                <SkeletonLoader className="h-3 w-56 max-w-full" />
               </div>
-            ))}
-          </div>
+              <SkeletonLoader className="h-8 w-24" />
+            </div>
+          ))}
         </div>
       </div>
     </div>

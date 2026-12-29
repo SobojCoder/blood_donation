@@ -24,6 +24,7 @@ import {
 import { authClient } from "@/lib/auth/auth-client";
 import UserAvatar from "@/components/user-avatar";
 import {
+  isDashboardRole,
   ROLE_META,
   roleFromPathname,
   type DashboardRole,
@@ -61,7 +62,17 @@ const NAV: Record<DashboardRole, NavItem[]> = {
   ],
 };
 
-function isActive(pathname: string, href: string) {
+function isActive(
+  pathname: string,
+  href: string,
+  role: DashboardRole,
+) {
+  const overviewHref = `/dashboard/${role}`;
+
+  if (href === overviewHref) {
+    return pathname === overviewHref || pathname === "/dashboard";
+  }
+
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -122,7 +133,7 @@ function SidebarContent({
       {/* Navigation */}
       <nav className="mt-4 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
         {NAV[role].map(({ label, href, icon: Icon }) => {
-          const active = isActive(pathname, href);
+          const active = isActive(pathname, href, role);
           return (
             <Link
               key={href}
@@ -182,10 +193,15 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const [signingOut, setSigningOut] = useState(false);
   const { data: session, isPending } = authClient.useSession();
 
-  const role = roleFromPathname(pathname);
+  const sessionRole = isDashboardRole(session?.user?.role)
+    ? session.user.role
+    : "donor";
+  const role = roleFromPathname(pathname, sessionRole);
   const meta = ROLE_META[role];
   const user = session?.user;
-  const activeItem = NAV[role].find((item) => isActive(pathname, item.href));
+  const activeItem = NAV[role].find((item) =>
+    isActive(pathname, item.href, role),
+  );
 
   useEffect(() => {
     if (!isPending && !user) {
