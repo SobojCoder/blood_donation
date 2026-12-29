@@ -11,6 +11,9 @@ export type FundingRecord = {
   donorName: string;
   amount: number;
   currency: string;
+  paymentStatus?: FundingPaymentStatus;
+  transactionId?: string | null;
+  stripeSessionId?: string;
   paidAt?: string | null;
   createdAt?: string | null;
 };

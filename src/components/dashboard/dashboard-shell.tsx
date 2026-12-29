@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Droplet,
   HeartHandshake,
+  History,
   Home,
   LayoutDashboard,
   LogOut,
@@ -38,6 +39,7 @@ const NAV: Record<DashboardRole, NavItem[]> = {
     { label: "My Donations", href: "/dashboard/donor/donations", icon: Droplet },
     { label: "Requests", href: "/dashboard/donor/requests", icon: HeartHandshake },
     { label: "Create Donation Request", href: "/dashboard/donor/create-donation-request", icon: CalendarDays },
+    { label: "My Funding History", href: "/dashboard/donor/funding-history", icon: History },
     { label: "Profile", href: "/dashboard/donor/profile", icon: User },
   ],
   volunteer: [
@@ -46,6 +48,7 @@ const NAV: Record<DashboardRole, NavItem[]> = {
     { label: "All Requests", href: "/dashboard/volunteer/all-requests", icon: ClipboardList },
     { label: "Donation Camps", href: "/dashboard/volunteer/camps", icon: MapPin },
     { label: "Schedule", href: "/dashboard/volunteer/schedule", icon: CalendarDays },
+    { label: "My Funding History", href: "/dashboard/volunteer/funding-history", icon: History },
     { label: "Profile", href: "/dashboard/volunteer/profile", icon: User },
   ],
   admin: [
@@ -53,6 +56,7 @@ const NAV: Record<DashboardRole, NavItem[]> = {
     { label: "Users", href: "/dashboard/admin/users", icon: Users },
     { label: "Requests", href: "/dashboard/admin/all-requests", icon: HeartHandshake },
     { label: "Create Donation Request", href: "/dashboard/admin/create-donation-request", icon: CalendarDays },
+    { label: "My Funding History", href: "/dashboard/admin/funding-history", icon: History },
     { label: "Profile", href: "/dashboard/admin/profile", icon: User },
   ],
 };

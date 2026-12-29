@@ -336,6 +336,62 @@ export function FundingSkeleton({
   );
 }
 
+/* ----------------------- Dashboard funding history ------------------------ */
+
+export function FundingHistoryDashboardSkeleton({
+  label = "Loading your funding history...",
+}: {
+  label?: string;
+}) {
+  return (
+    <div>
+      <LoadingLabel label={label} />
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <SkeletonLoader className="h-8 w-56" />
+          <SkeletonLoader className="mt-2.5 h-4 w-72 max-w-full" />
+        </div>
+        <SkeletonLoader className="h-10 w-28" />
+      </div>
+
+      <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-center gap-4">
+          <SkeletonLoader className="h-12 w-12" rounded="rounded-2xl" />
+          <div className="space-y-2">
+            <SkeletonLoader className="h-3 w-24" />
+            <SkeletonLoader className="h-7 w-32" />
+          </div>
+        </div>
+        <SkeletonLoader className="h-7 w-32" rounded="rounded-full" />
+      </div>
+
+      <div className="mt-6 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+        <div className="border-b border-gray-100 px-5 py-5 sm:px-6">
+          <SkeletonLoader className="h-5 w-40" />
+          <SkeletonLoader className="mt-2 h-4 w-72 max-w-full" />
+        </div>
+        <div className="space-y-3 p-5 sm:p-6">
+          <SkeletonLoader className="h-10" rounded="rounded-lg" />
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div
+              key={index}
+              className="grid grid-cols-[auto_1fr_auto] items-center gap-4 py-2"
+            >
+              <SkeletonLoader className="h-4 w-8" />
+              <div className="space-y-2">
+                <SkeletonLoader className="h-4 w-28 max-w-full" />
+                <SkeletonLoader className="h-3 w-40 max-w-full" />
+              </div>
+              <SkeletonLoader className="h-4 w-24" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* -------------------------- Dashboard shell skeleton ----------------------- */
 
 export function DashboardShellSkeleton({
