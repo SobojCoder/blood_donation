@@ -14,8 +14,19 @@ A full-stack blood donation platform that connects blood donors with people who 
 ![Stripe](https://img.shields.io/badge/Payments-Stripe-635BFF?logo=stripe)
 ![Gemini](https://img.shields.io/badge/AI-Google_Gemini-4285F4?logo=googlegemini)
 
+## Quick Access
+
+| Resource | Link |
+| --- | --- |
+| Live Website | [blood-donation-zeta-ten.vercel.app](https://blood-donation-zeta-ten.vercel.app) |
+| Live Backend API | [blood-donation-server-lake-alpha.vercel.app](https://blood-donation-server-lake-alpha.vercel.app) |
+| API Health Check | [blood-donation-server-lake-alpha.vercel.app/](https://blood-donation-server-lake-alpha.vercel.app/) |
+| Client GitHub Repository | [SobojCoder/blood_donation](https://github.com/SobojCoder/blood_donation) |
+| Server GitHub Repository | [SobojCoder/blood_donation_server](https://github.com/SobojCoder/blood_donation_server) |
+
 ## Table of Contents
 
+- [Quick Access](#quick-access)
 - [Project Overview](#project-overview)
 - [Main Features](#main-features)
 - [User Roles](#user-roles)
@@ -392,15 +403,13 @@ Both applications have their own `package.json` and must be installed and run se
 
 ### 1. Clone the Repositories
 
-Replace the placeholder URLs with your actual repositories:
-
 ```bash
 # Frontend
-git clone <FRONTEND_REPOSITORY_URL> blood_donation
+git clone https://github.com/SobojCoder/blood_donation.git
 cd blood_donation
 
 # Backend, in a separate folder/repository
-git clone <BACKEND_REPOSITORY_URL> blood_donation_server
+git clone https://github.com/SobojCoder/blood_donation_server.git
 cd blood_donation_server
 ```
 
@@ -560,8 +569,11 @@ Keep both servers' URLs consistent:
 
 | Environment | URL |
 | --- | --- |
+| Live website | `https://blood-donation-zeta-ten.vercel.app` |
+| Live Express API | `https://blood-donation-server-lake-alpha.vercel.app/api/v1` |
+| Live Express health check | `https://blood-donation-server-lake-alpha.vercel.app/` |
 | Express API (local) | `http://localhost:5000/api/v1` |
-| Express health check | `http://localhost:5000/` |
+| Express health check (local) | `http://localhost:5000/` |
 | Frontend (local) | `http://localhost:3000` |
 | Browser API proxy | `/api/backend` (rewritten by Next.js to the Express API base) |
 
@@ -789,13 +801,15 @@ Screenshots are not included in the repository yet. Add them under a documentati
 
 ## Live Demo and Repository
 
-Replace these placeholders with your real deployment and repository URLs.
-
-| Resource | Placeholder |
+| Resource | Link |
 | --- | --- |
-| Live website URL | `https://<your-live-frontend-url>` |
-| Frontend repository | `https://github.com/<your-username>/<frontend-repository>` |
-| Backend repository | `https://github.com/<your-username>/<backend-repository>` |
+| Live website | [blood-donation-zeta-ten.vercel.app](https://blood-donation-zeta-ten.vercel.app) |
+| Live backend API | [blood-donation-server-lake-alpha.vercel.app](https://blood-donation-server-lake-alpha.vercel.app) |
+| Backend API base URL | `https://blood-donation-server-lake-alpha.vercel.app/api/v1` |
+| Frontend repository (GitHub) | [SobojCoder/blood_donation](https://github.com/SobojCoder/blood_donation) |
+| Backend repository (GitHub) | [SobojCoder/blood_donation_server](https://github.com/SobojCoder/blood_donation_server) |
+| Frontend README | [blood_donation/README.md](https://github.com/SobojCoder/blood_donation/blob/main/README.md) |
+| Backend README | [blood_donation_server/README.md](https://github.com/SobojCoder/blood_donation_server/blob/main/README.md) |
 
 ## Future Improvements
 
@@ -814,10 +828,7 @@ The following items are reasonable next steps and are **not** currently implemen
 
 ## Author
 
-**Author:** `[Your Name]`
+**Author:** Soboj Paul
 
-- GitHub: `https://github.com/<your-username>`
-- Email: `<your-email@example.com>`
-- LinkedIn: `https://www.linkedin.com/in/<your-profile>`
-
-Replace these placeholders with the actual author details before publishing.
+- GitHub: [SobojCoder](https://github.com/SobojCoder)
+- Email: [sobojpaul.me@gmail.com](mailto:sobojpaul.me@gmail.com)
