@@ -365,7 +365,7 @@ export default function Chatbot() {
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-label={isOpen ? "Close chat" : "Open chat"}
-        className={`fixed bottom-5 right-5 z-[100] flex items-center gap-3 rounded-full bg-gradient-to-r from-red-600 to-rose-500 px-5 py-3.5 text-white shadow-xl shadow-red-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-red-500/40 active:scale-95 ${
+        className={`fixed bottom-10 right-5 z-[100] flex items-center gap-3 rounded-full bg-gradient-to-r from-red-600 to-rose-500 px-5 py-3.5 text-white shadow-xl shadow-red-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-red-500/40 active:scale-95 ${
           !isOpen ? "chatbot-pulse" : ""
         }`}
       >

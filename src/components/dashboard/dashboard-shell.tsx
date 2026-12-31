@@ -14,7 +14,6 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
-  MapPin,
   Menu,
   User,
   Users,

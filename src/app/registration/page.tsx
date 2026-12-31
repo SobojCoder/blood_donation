@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import {
   User,
@@ -14,7 +14,13 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { authClient } from "@/lib/auth/auth-client";
-import { fileToAvatarDataUrl } from "@/lib/image";
+import {
+  ACCEPTED_IMAGE_ACCEPT,
+  MAX_IMAGE_SIZE_MB,
+  createImagePreview,
+  revokeImagePreview,
+  uploadImageToImgBB,
+} from "@/lib/image";
 import { ErrorMessage, FieldError } from "@/components/ui/messages";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
@@ -38,6 +44,16 @@ export default function RegisterForm() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      revokeImagePreview(avatarPreview);
+    };
+  }, [avatarPreview]);
+
+  const avatarPreviewSrc = avatarPreview ?? avatar;
 
   function clearFieldError(field: FieldName) {
     setFieldErrors((previous) => {
@@ -51,23 +67,40 @@ export default function RegisterForm() {
 
     if (!file) {
       setAvatar(null);
+      setAvatarPreview(null);
       return;
     }
 
+    const input = e.currentTarget;
+    const previousPreview = avatarPreview;
+    const previousAvatar = avatar;
+
+    setError(null);
+    setAvatarPreview(createImagePreview(file));
+    setAvatarUploading(true);
+
     try {
-      setAvatar(await fileToAvatarDataUrl(file));
+      const uploaded = await uploadImageToImgBB(file);
+      setAvatar(uploaded.url);
+      setAvatarPreview(uploaded.url);
+      input.value = "";
+      toast.success("Profile image uploaded successfully.");
     } catch (err) {
-      setAvatar(null);
-      e.target.value = "";
-      toast.error(
-        err instanceof Error ? err.message : "Could not read that image.",
-      );
+      setAvatar(previousAvatar);
+      setAvatarPreview(previousPreview);
+      input.value = "";
+      const message =
+        err instanceof Error ? err.message : "Could not upload that image.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setAvatarUploading(false);
     }
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pending) return;
+    if (pending || avatarUploading) return;
     setError(null);
 
     const formData = new FormData(e.currentTarget);
@@ -250,29 +283,44 @@ export default function RegisterForm() {
                 Profile Avatar
               </label>
               <div className="flex items-center gap-3 rounded-xl border border-dashed border-rose-200 bg-rose-50/50 p-4">
-                {avatar ? (
-                  <Image
-                    src={avatar}
-                    alt="Selected avatar"
-                    width={56}
-                    height={56}
-                    unoptimized
-                    className="h-14 w-14 rounded-full object-cover"
-                  />
-                ) : (
-                  <ImagePlus className="h-8 w-8 text-rose-500" />
-                )}
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+                  {avatarPreviewSrc ? (
+                    <Image
+                      src={avatarPreviewSrc}
+                      alt="Selected avatar preview"
+                      width={56}
+                      height={56}
+                      unoptimized
+                      className="h-14 w-14 rounded-full object-cover"
+                    />
+                  ) : (
+                    <ImagePlus className="h-8 w-8 text-rose-500" />
+                  )}
+                  {avatarUploading && (
+                    <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70">
+                      <LoadingSpinner
+                        size={18}
+                        className="text-rose-600"
+                        label="Uploading image"
+                      />
+                    </span>
+                  )}
+                </div>
 
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <input
                     id="avatar"
                     type="file"
-                    accept="image/*"
+                    accept={ACCEPTED_IMAGE_ACCEPT}
                     onChange={handleAvatarChange}
+                    disabled={pending || avatarUploading}
+                    aria-busy={avatarUploading}
                     className="w-full text-sm text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-rose-100 file:px-3 file:py-2 file:font-medium file:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                   <p className="mt-1 text-xs text-gray-400">
-                    Upload your profile picture
+                    {avatarUploading
+                      ? "Uploading image to ImgBB..."
+                      : `JPG, PNG, WEBP or GIF. Max ${MAX_IMAGE_SIZE_MB} MB.`}
                   </p>
                 </div>
               </div>
@@ -468,10 +516,15 @@ export default function RegisterForm() {
           {/* Submit */}
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || avatarUploading}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 py-3.5 font-bold text-white shadow-lg shadow-rose-200 transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {pending ? (
+            {avatarUploading ? (
+              <>
+                <LoadingSpinner size={19} />
+                Uploading image...
+              </>
+            ) : pending ? (
               <>
                 <LoadingSpinner size={19} />
                 Creating account...

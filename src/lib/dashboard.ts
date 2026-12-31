@@ -32,6 +32,54 @@ type RoleMeta = {
   chip: string;
 };
 
+export type ProfileTheme = {
+  primary: string;
+  primaryHover: string;
+  soft: string;
+  softStrong: string;
+  border: string;
+  text: string;
+  shadow: string;
+  pageFrom: string;
+  pageTo: string;
+};
+
+export const PROFILE_THEMES: Record<DashboardRole, ProfileTheme> = {
+  donor: {
+    primary: "#DC2626",
+    primaryHover: "#B91C1C",
+    soft: "#FEF2F2",
+    softStrong: "#FEE2E2",
+    border: "#FECACA",
+    text: "#991B1B",
+    shadow: "rgba(220, 38, 38, 0.18)",
+    pageFrom: "#FEF2F2",
+    pageTo: "#FEE2E2",
+  },
+  volunteer: {
+    primary: "#2563EB",
+    primaryHover: "#1D4ED8",
+    soft: "#EFF6FF",
+    softStrong: "#DBEAFE",
+    border: "#BFDBFE",
+    text: "#1E40AF",
+    shadow: "rgba(37, 99, 235, 0.18)",
+    pageFrom: "#EFF6FF",
+    pageTo: "#DBEAFE",
+  },
+  admin: {
+    primary: "#7C3AED",
+    primaryHover: "#6D28D9",
+    soft: "#F5F3FF",
+    softStrong: "#EDE9FE",
+    border: "#DDD6FE",
+    text: "#5B21B6",
+    shadow: "rgba(124, 58, 237, 0.18)",
+    pageFrom: "#F5F3FF",
+    pageTo: "#EDE9FE",
+  },
+};
+
 export const ROLE_META = {
   donor: {
     label: "Donor",

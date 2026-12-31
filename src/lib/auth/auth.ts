@@ -5,13 +5,47 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 const client = new MongoClient(process.env.BETTER_AUTH_DB_URL  as string);
 const db = client.db("Blood_Donation");
 
-const authBaseUrl = process.env.BETTER_AUTH_URL || "http://localhost:3000";
-const useSecureCookies =
-  authBaseUrl.startsWith("https://") ||
-  (!authBaseUrl.startsWith("http://") &&
-    process.env.NODE_ENV === "production");
+const trimTrailingSlash = (value: string) => value.trim().replace(/\/+$/, "");
+
+const authBaseUrl = trimTrailingSlash(
+  process.env.BETTER_AUTH_URL || "http://localhost:3000",
+);
+
+const envTrustedOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+  .split(",")
+  .map(trimTrailingSlash)
+  .filter(Boolean);
+
+const vercelDeploymentOrigins = [
+  process.env.VERCEL_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+]
+  .filter((host): host is string => Boolean(host?.trim()))
+  .map((host) =>
+    `https://${trimTrailingSlash(host).replace(/^https?:\/\//i, "")}`,
+  );
+
+const trustedOrigins = Array.from(
+  new Set([
+    authBaseUrl,
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    // Stable production aliases
+    "https://blood-donation-zeta-ten.vercel.app",
+    "https://blood-donation-sobojpaulme-8100.vercel.app",
+    // Per-deployment and preview URLs for this Vercel project
+    "https://blood-donation-*-sobojpaulme-8100.vercel.app",
+    ...vercelDeploymentOrigins,
+    ...envTrustedOrigins,
+  ]),
+);
+
+const useSecureCookies = authBaseUrl.startsWith("https://");
 
 export const auth = betterAuth({
+  baseURL: authBaseUrl,
+  trustedOrigins,
   database: mongodbAdapter(db, {
     client,
   }),

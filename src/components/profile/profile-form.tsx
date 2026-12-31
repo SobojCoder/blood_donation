@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
@@ -15,8 +21,19 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth/auth-client";
 import UserAvatar from "@/components/user-avatar";
-import { fileToAvatarDataUrl } from "@/lib/image";
-import { isDashboardRole, ROLE_META, type DashboardRole } from "@/lib/dashboard";
+import {
+  ACCEPTED_IMAGE_ACCEPT,
+  MAX_IMAGE_SIZE_MB,
+  createImagePreview,
+  revokeImagePreview,
+  uploadImageToImgBB,
+} from "@/lib/image";
+import {
+  isDashboardRole,
+  PROFILE_THEMES,
+  ROLE_META,
+  type DashboardRole,
+} from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
 import { ErrorMessage, FieldError, SuccessMessage } from "@/components/ui/messages";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -42,7 +59,7 @@ const UPAZILAS = [
 ];
 
 const fieldClass =
-  "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-rose-500 focus:ring-4 focus:ring-rose-50 disabled:cursor-not-allowed disabled:border-gray-100 disabled:bg-gray-50 disabled:text-gray-500 aria-invalid:border-red-400 aria-invalid:ring-red-100";
+  "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[var(--profile-primary)] focus:ring-4 focus:ring-[var(--profile-soft-strong)] disabled:cursor-not-allowed disabled:border-gray-100 disabled:bg-gray-50 disabled:text-gray-500 aria-invalid:border-red-400 aria-invalid:ring-red-100";
 
 type ProfileFormValues = {
   name: string;
@@ -67,6 +84,9 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarSuccess, setAvatarSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
@@ -86,6 +106,24 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
     }
   }, [isPending, user, router, profilePath]);
 
+  useEffect(() => {
+    return () => {
+      revokeImagePreview(avatarPreview);
+    };
+  }, [avatarPreview]);
+
+  const themeRole = isDashboardRole(user?.role) ? user.role : role;
+  const theme = PROFILE_THEMES[themeRole];
+  const themeVars = {
+    "--profile-primary": theme.primary,
+    "--profile-primary-hover": theme.primaryHover,
+    "--profile-soft": theme.soft,
+    "--profile-soft-strong": theme.softStrong,
+    "--profile-border": theme.border,
+    "--profile-text": theme.text,
+    "--profile-shadow": theme.shadow,
+  } as CSSProperties;
+
   if (isPending || !user) {
     return (
       <div className="mx-auto max-w-3xl">
@@ -104,6 +142,8 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
         image: user.image ?? null,
       };
 
+  const avatarSrc = editing ? (avatarPreview ?? shown.image) : user.image ?? null;
+
   const roleLabel = isDashboardRole(user.role)
     ? ROLE_META[user.role].label
     : "Member";
@@ -118,14 +158,18 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
   function startEditing() {
     setError(null);
     setSuccess(null);
+    setAvatarSuccess(null);
+    setAvatarPreview(null);
     setFieldErrors({});
     setForm({ ...shown });
     setEditing(true);
   }
 
   function cancelEditing() {
-    if (saving) return;
+    if (saving || avatarUploading) return;
     setError(null);
+    setAvatarSuccess(null);
+    setAvatarPreview(null);
     setFieldErrors({});
     setEditing(false);
   }
@@ -134,20 +178,36 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const input = e.currentTarget;
+    const previousPreview = avatarPreview;
+
+    setError(null);
+    setAvatarSuccess(null);
+    setAvatarPreview(createImagePreview(file));
+    setAvatarUploading(true);
+
     try {
-      const dataUrl = await fileToAvatarDataUrl(file);
-      setForm((previous) => ({ ...previous, image: dataUrl }));
+      const uploaded = await uploadImageToImgBB(file);
+      setForm((previous) => ({ ...previous, image: uploaded.url }));
+      setAvatarPreview(uploaded.url);
+      input.value = "";
+      setAvatarSuccess("Image uploaded successfully.");
+      toast.success("Profile image uploaded successfully.");
     } catch (err) {
-      e.target.value = "";
-      toast.error(
-        err instanceof Error ? err.message : "Could not read that image.",
-      );
+      setAvatarPreview(previousPreview);
+      input.value = "";
+      const message =
+        err instanceof Error ? err.message : "Could not upload that image.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setAvatarUploading(false);
     }
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!editing || saving) return;
+    if (!editing || saving || avatarUploading) return;
 
     const nextFieldErrors: ProfileFieldErrors = {};
 
@@ -204,22 +264,49 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
   }
 
   return (
-    <section className="bg-gradient-to-br from-rose-50 via-white to-red-50 px-4 py-10 sm:py-14 -mx-4 sm:mx-0 sm:rounded-3xl lg:-mx-8 lg:px-8">
+    <section
+      style={{
+        ...themeVars,
+        backgroundImage: `linear-gradient(135deg, ${theme.pageFrom} 0%, #ffffff 50%, ${theme.pageTo} 100%)`,
+      }}
+      className="px-4 py-10 sm:py-14 -mx-4 sm:mx-0 sm:rounded-3xl lg:-mx-8 lg:px-8"
+    >
       <div className="mx-auto max-w-3xl">
-        <div className="overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-xl shadow-rose-100/50">
+        <div
+          className="overflow-hidden rounded-3xl border bg-white"
+          style={{
+            borderColor: theme.border,
+            boxShadow: `0 20px 45px -22px ${theme.shadow}`,
+          }}
+        >
           {/* Header */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-rose-600 via-rose-500 to-red-500 p-6 text-white sm:p-8">
+          <div
+            className="relative overflow-hidden p-6 text-white sm:p-8"
+            style={{
+              backgroundImage: `linear-gradient(135deg, ${theme.primary} 0%, ${theme.primaryHover} 100%)`,
+            }}
+          >
             <div
               aria-hidden
               className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10 blur-2xl"
             />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-              <UserAvatar
-                name={shown.name || user.name}
-                image={shown.image}
-                size="lg"
-                className="h-20 w-20 text-2xl ring-4 ring-white/30"
-              />
+              <div className="relative w-fit shrink-0">
+                <UserAvatar
+                  name={shown.name || user.name}
+                  image={avatarSrc}
+                  size="lg"
+                  className="h-20 w-20 text-2xl ring-4 ring-white/30"
+                />
+                {avatarUploading && (
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70 text-[var(--profile-primary)]">
+                    <LoadingSpinner
+                      size={22}
+                      label="Uploading image"
+                    />
+                  </span>
+                )}
+              </div>
 
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">
@@ -238,7 +325,8 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
                   type="button"
                   onClick={startEditing}
                   disabled={saving}
-                  className="inline-flex w-fit items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-rose-600 shadow-lg shadow-rose-900/10 transition hover:bg-rose-50 disabled:opacity-60"
+                  className="inline-flex w-fit items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[var(--profile-primary)] transition hover:bg-[var(--profile-soft)] disabled:opacity-60"
+                  style={{ boxShadow: `0 10px 20px -10px ${theme.shadow}` }}
                 >
                   <Pencil size={16} />
                   Edit profile
@@ -250,7 +338,7 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5 p-6 sm:p-8" noValidate>
             <fieldset
-              disabled={!editing || saving}
+              disabled={!editing || saving || avatarUploading}
               className="m-0 min-w-0 space-y-5 border-0 p-0"
             >
               <div className="grid gap-5 sm:grid-cols-2">
@@ -265,7 +353,7 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
                   <div className="relative">
                     <User
                       size={17}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--profile-primary)]"
                     />
                     <input
                       id="name"
@@ -300,7 +388,7 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
                   <div className="relative">
                     <Mail
                       size={17}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--profile-primary)]"
                     />
                     <input
                       id="email"
@@ -325,21 +413,37 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
                 >
                   Profile Avatar
                 </label>
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-gray-200 p-4">
-                  <ImagePlus size={26} className="shrink-0 text-rose-500" />
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-[var(--profile-border)] bg-[var(--profile-soft)]/60 p-4">
+                  <ImagePlus
+                    size={26}
+                    className="shrink-0 text-[var(--profile-primary)]"
+                  />
                   <div className="min-w-0 flex-1">
                     <input
                       id="avatar"
                       type="file"
-                      accept="image/*"
+                      accept={ACCEPTED_IMAGE_ACCEPT}
                       onChange={handleAvatarChange}
-                      className="w-full max-w-xs text-sm text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-rose-50 file:px-3 file:py-2 file:font-semibold file:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
+                      disabled={!editing || saving || avatarUploading}
+                      aria-busy={avatarUploading}
+                      className="w-full max-w-xs text-sm text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--profile-soft-strong)] file:px-3 file:py-2 file:font-semibold file:text-[var(--profile-primary)] disabled:cursor-not-allowed disabled:opacity-60"
                     />
-                    <p className="mt-1 text-xs text-gray-400">
-                      {editing
-                        ? "Choose a new picture (max 5 MB)."
-                        : "Click Edit profile to change your details."}
-                    </p>
+                    {avatarUploading ? (
+                      <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--profile-primary)]">
+                        <LoadingSpinner size={13} />
+                        Uploading image to ImgBB...
+                      </p>
+                    ) : avatarSuccess && editing ? (
+                      <p className="mt-1 text-xs font-semibold text-emerald-600">
+                        {avatarSuccess}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-gray-400">
+                        {editing
+                          ? `Choose a new picture (JPG, PNG, WEBP or GIF, max ${MAX_IMAGE_SIZE_MB} MB).`
+                          : "Click Edit profile to change your details."}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -356,7 +460,7 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
                   <div className="relative">
                     <Droplet
                       size={17}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-rose-500"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--profile-primary)]"
                     />
                     <select
                       id="bloodGroup"
@@ -401,7 +505,7 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
                   <div className="relative">
                     <MapPin
                       size={17}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--profile-primary)]"
                     />
                     <select
                       id="district"
@@ -446,7 +550,7 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
                   <div className="relative">
                     <MapPin
                       size={17}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--profile-primary)]"
                     />
                     <select
                       id="upazila"
@@ -501,10 +605,16 @@ export default function ProfileForm({ role }: { role: DashboardRole }) {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-rose-200 transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  disabled={saving || avatarUploading}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--profile-primary)] px-6 py-3 text-sm font-bold text-white transition hover:bg-[var(--profile-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                  style={{ boxShadow: `0 12px 24px -12px ${theme.shadow}` }}
                 >
-                  {saving ? (
+                  {avatarUploading ? (
+                    <>
+                      <LoadingSpinner size={16} />
+                      Uploading image...
+                    </>
+                  ) : saving ? (
                     <>
                       <LoadingSpinner size={16} />
                       Saving...
