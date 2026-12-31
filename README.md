@@ -18,6 +18,11 @@ A full-stack platform that connects blood donors with people who need blood. Use
 - **Frontend repo:** https://github.com/SobojCoder/blood_donation
 - **Backend repo:** https://github.com/SobojCoder/blood_donation_server
 
+## Quick access
+
+- Admin Email: admin@gmail.com
+- Admin Pass: ZAQ!xsw2
+
 ## Features
 
 - Email/password authentication and editable donor profiles (blood group, district, upazila, avatar)
