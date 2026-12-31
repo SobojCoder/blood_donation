@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   CalendarDays,
   Clock,
@@ -9,6 +10,10 @@ import {
   UserRound,
 } from "lucide-react";
 import type { DonationRequest } from "@/lib/api/donation-requests";
+import {
+  getPermittedNextStatuses,
+  getStatusActionLabel,
+} from "@/lib/donation-request-permissions";
 import {
   DONATION_STATUS_LABELS,
   DONATION_STATUS_STYLES,
@@ -33,27 +38,6 @@ export const STATUS_FILTERS: {
   { value: "canceled", label: STATUS_LABELS.canceled },
 ];
 
-export const NEXT_STATUSES: Record<
-  DonationRequestStatus,
-  DonationRequestStatus[]
-> = {
-  pending: ["inprogress", "canceled"],
-  inprogress: ["done", "pending"],
-  done: [],
-  canceled: [],
-};
-
-function nextStatusLabel(
-  currentStatus: DonationRequestStatus,
-  nextStatus: DonationRequestStatus,
-) {
-  if (currentStatus === "inprogress" && nextStatus === "pending") {
-    return "Cancel Commitment";
-  }
-
-  return STATUS_LABELS[nextStatus];
-}
-
 const STATUS_STYLES = DONATION_STATUS_STYLES;
 
 export function StatusBadge({ status }: { status: DonationRequestStatus }) {
@@ -75,18 +59,24 @@ function formatDate(value: string) {
 type DonationRequestsTableProps = {
   requests: DonationRequest[];
   tab: DonationsTab;
+  viewerEmail?: string | null;
+  viewerRole?: string | null;
   updatingId: string | null;
   onStatusChange: (
     id: string,
     status: DonationRequestStatus,
   ) => void;
+  onDelete: (request: DonationRequest) => void;
 };
 
 export default function DonationRequestsTable({
   requests,
   tab,
+  viewerEmail,
+  viewerRole,
   updatingId,
   onStatusChange,
+  onDelete,
 }: DonationRequestsTableProps) {
   const isWillDonate = tab === "willDonate";
 
@@ -95,7 +85,7 @@ export default function DonationRequestsTable({
       <div className="overflow-x-auto">
         <table
           className={`w-full ${
-            isWillDonate ? "min-w-[1040px]" : "min-w-[900px]"
+            isWillDonate ? "min-w-[980px]" : "min-w-[900px]"
           } text-left text-sm`}
         >
           <thead className="bg-gray-50 text-xs uppercase text-gray-500">
@@ -110,13 +100,18 @@ export default function DonationRequestsTable({
                 Donation Date &amp; Time
               </th>
               <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 text-right font-semibold">Actions</th>
+              {!isWillDonate && (
+                <th className="px-4 py-3 text-right font-semibold">Actions</th>
+              )}
             </tr>
           </thead>
 
           <tbody className="divide-y divide-gray-100 text-gray-600">
             {requests.map((item) => {
-              const nextStatuses = NEXT_STATUSES[item.status];
+              const nextStatuses = getPermittedNextStatuses(item, {
+                email: viewerEmail,
+                role: viewerRole,
+              });
               const isUpdating = updatingId === item._id;
 
               return (
@@ -178,7 +173,7 @@ export default function DonationRequestsTable({
                   </td>
 
                   <td className="px-4 py-4">
-                    {isWillDonate && nextStatuses.length > 0 ? (
+                    {nextStatuses.length > 0 ? (
                       <div>
                         <select
                           value={item.status}
@@ -199,7 +194,11 @@ export default function DonationRequestsTable({
                           </option>
                           {nextStatuses.map((nextStatus) => (
                             <option key={nextStatus} value={nextStatus}>
-                              {nextStatusLabel(item.status, nextStatus)}
+                              {getStatusActionLabel(
+                                item.status,
+                                nextStatus,
+                                STATUS_LABELS,
+                              )}
                             </option>
                           ))}
                         </select>
@@ -215,34 +214,37 @@ export default function DonationRequestsTable({
                     )}
                   </td>
 
-                  <td className="px-4 py-4">
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        title="View"
-                        aria-label={`View request for ${item.recipientName}`}
-                        className="rounded-lg p-2 text-gray-400 transition hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Eye size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        title="Edit"
-                        aria-label={`Edit request for ${item.recipientName}`}
-                        className="rounded-lg p-2 text-gray-400 transition hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        title="Delete"
-                        aria-label={`Delete request for ${item.recipientName}`}
-                        className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
+                  {!isWillDonate && (
+                    <td className="px-4 py-4">
+                      <div className="flex items-center justify-end gap-1">
+                        <Link
+                          href={`/dashboard/donor/requests/${item._id}`}
+                          title="View"
+                          aria-label={`View request for ${item.recipientName}`}
+                          className="rounded-lg p-2 text-gray-400 transition hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Eye size={16} />
+                        </Link>
+                        <Link
+                          href={`/dashboard/donor/requests/${item._id}/edit`}
+                          title="Edit"
+                          aria-label={`Edit request for ${item.recipientName}`}
+                          className="rounded-lg p-2 text-gray-400 transition hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Pencil size={16} />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => onDelete(item)}
+                          title="Delete"
+                          aria-label={`Delete request for ${item.recipientName}`}
+                          className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               );
             })}

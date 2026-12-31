@@ -44,7 +44,7 @@ const NAV: Record<DashboardRole, NavItem[]> = {
   ],
   volunteer: [
     { label: "Overview", href: "/dashboard/volunteer", icon: LayoutDashboard },
-    { label: "Assigned Requests", href: "/dashboard/volunteer/create-donation-request", icon: ClipboardList },
+    { label: "Create Donation Request", href: "/dashboard/volunteer/create-donation-request", icon: ClipboardList },
     { label: "All Requests", href: "/dashboard/volunteer/all-requests", icon: ClipboardList },
     { label: "My Funding History", href: "/dashboard/volunteer/funding-history", icon: History },
     { label: "Profile", href: "/dashboard/volunteer/profile", icon: User },

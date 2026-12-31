@@ -304,3 +304,31 @@
     animation: none !important;
   }
 }
+
+
+/* Custom Cursor */
+.custom-cursor {
+  width: 20px;
+  height: 20px;
+  background: #dc2626;
+  border: 2px solid white;
+  border-radius: 50%;
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition:
+    width 0.2s ease,
+    height 0.2s ease,
+    background 0.2s ease;
+}
+
+/* Hover Animation */
+.custom-cursor.hover {
+  width: 40px;
+  height: 40px;
+  background: rgba(220, 38, 38, 0.3);
+  border-color: #dc2626;
+}

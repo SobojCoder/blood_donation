@@ -45,6 +45,12 @@ import {
   type UpdateDonationRequest,
 } from "@/lib/action/donation-requests";
 import {
+  DONATION_REQUEST_STATUSES,
+  getPermittedNextStatuses,
+  getStatusActionLabel,
+  isRequestOwner as isOwnRequest,
+} from "@/lib/donation-request-permissions";
+import {
   DONATION_STATUS_LABELS as STATUS_LABELS,
   DONATION_STATUS_STYLES as STATUS_SELECT_STYLES,
   StatusBadge,
@@ -58,26 +64,12 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 const PAGE_SIZE = 8;
 
-const STATUSES: DonationRequestStatus[] = [
-  "pending",
-  "inprogress",
-  "done",
-  "canceled",
-];
+const STATUSES = DONATION_REQUEST_STATUSES;
 
 const fieldClass =
   "w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-50 disabled:cursor-not-allowed disabled:bg-gray-50 aria-invalid:border-red-400 aria-invalid:ring-red-100";
 
 const labelClass = "mb-1.5 block text-sm font-semibold text-gray-700";
-
-function normalizeEmail(email?: string | null) {
-  return (email ?? "").trim().toLowerCase();
-}
-
-function isOwnRequest(request: DonationRequest, adminEmail: string) {
-  const admin = normalizeEmail(adminEmail);
-  return Boolean(admin) && normalizeEmail(request.requesterEmail) === admin;
-}
 
 function formatDate(value: string) {
   const date = new Date(value);
@@ -663,6 +655,7 @@ function DetailItem({
 function ViewRequestModal({
   request,
   isOwner,
+  permittedNextStatuses,
   refreshing,
   updatingStatus,
   onClose,
@@ -671,6 +664,7 @@ function ViewRequestModal({
 }: {
   request: DonationRequest;
   isOwner: boolean;
+  permittedNextStatuses: DonationRequestStatus[];
   refreshing: boolean;
   updatingStatus: boolean;
   onClose: () => void;
@@ -744,23 +738,36 @@ function ViewRequestModal({
             >
               Update Status
             </label>
-            <select
-              id="view-status"
-              value={request.status}
-              disabled={updatingStatus}
-              onChange={(event) =>
-                onStatusChange(event.target.value as DonationRequestStatus)
-              }
-              className={`cursor-pointer rounded-xl border-0 px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-rose-300 disabled:cursor-wait disabled:opacity-60 ${
-                STATUS_SELECT_STYLES[request.status]
-              }`}
-            >
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {STATUS_LABELS[status]}
+            {permittedNextStatuses.length > 0 ? (
+              <select
+                id="view-status"
+                value={request.status}
+                disabled={updatingStatus}
+                onChange={(event) =>
+                  onStatusChange(event.target.value as DonationRequestStatus)
+                }
+                className={`cursor-pointer rounded-xl border-0 px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-rose-300 disabled:cursor-wait disabled:opacity-60 ${
+                  STATUS_SELECT_STYLES[request.status]
+                }`}
+              >
+                <option value={request.status}>
+                  {STATUS_LABELS[request.status]}
                 </option>
-              ))}
-            </select>
+                {permittedNextStatuses.map((status) => (
+                  <option key={status} value={status}>
+                    {getStatusActionLabel(
+                      request.status,
+                      status,
+                      STATUS_LABELS,
+                    )}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="text-xs font-medium text-gray-500">
+                No status changes permitted for your account on this request.
+              </p>
+            )}
           </div>
         </div>
 
@@ -861,9 +868,11 @@ function ViewRequestModal({
 
 export default function AdminDonationRequestsTable({
   adminEmail,
+  viewerRole,
   canDelete = true,
 }: {
   adminEmail: string;
+  viewerRole: "admin" | "volunteer";
   canDelete?: boolean;
 }) {
   const [requests, setRequests] = useState<DonationRequest[]>([]);
@@ -1003,6 +1012,16 @@ export default function AdminDonationRequestsTable({
     const currentRequest = requests.find((request) => request._id === id);
 
     if (!currentRequest || currentRequest.status === status) return;
+
+    const permittedStatuses = getPermittedNextStatuses(currentRequest, {
+      email: adminEmail,
+      role: viewerRole,
+    });
+
+    if (!permittedStatuses.includes(status)) {
+      toast.error("This status change is not allowed for your account.");
+      return;
+    }
 
     setUpdatingStatusId(id);
 
@@ -1280,6 +1299,10 @@ export default function AdminDonationRequestsTable({
                   {visibleRequests.map((request) => {
                     const ownRequest = isOwnRequest(request, adminEmail);
                     const updating = updatingStatusId === request._id;
+                    const permittedNextStatuses = getPermittedNextStatuses(
+                      request,
+                      { email: adminEmail, role: viewerRole },
+                    );
 
                     return (
                       <tr
@@ -1365,27 +1388,38 @@ export default function AdminDonationRequestsTable({
                         {/* Status */}
                         <td className="px-4 py-4">
                           <div>
-                            <select
-                              value={request.status}
-                              disabled={updating}
-                              onChange={(event) =>
-                                handleStatusChange(
-                                  request._id,
-                                  event.target
-                                    .value as DonationRequestStatus,
-                                )
-                              }
-                              aria-label={`Update status for ${request.recipientName}'s request`}
-                              className={`cursor-pointer rounded-xl border-0 px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-rose-300 disabled:cursor-wait disabled:opacity-60 ${
-                                STATUS_SELECT_STYLES[request.status]
-                              }`}
-                            >
-                              {STATUSES.map((status) => (
-                                <option key={status} value={status}>
-                                  {STATUS_LABELS[status]}
+                            {permittedNextStatuses.length > 0 ? (
+                              <select
+                                value={request.status}
+                                disabled={updating}
+                                onChange={(event) =>
+                                  handleStatusChange(
+                                    request._id,
+                                    event.target
+                                      .value as DonationRequestStatus,
+                                  )
+                                }
+                                aria-label={`Update status for ${request.recipientName}'s request`}
+                                className={`cursor-pointer rounded-xl border-0 px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-rose-300 disabled:cursor-wait disabled:opacity-60 ${
+                                  STATUS_SELECT_STYLES[request.status]
+                                }`}
+                              >
+                                <option value={request.status}>
+                                  {STATUS_LABELS[request.status]}
                                 </option>
-                              ))}
-                            </select>
+                                {permittedNextStatuses.map((status) => (
+                                  <option key={status} value={status}>
+                                    {getStatusActionLabel(
+                                      request.status,
+                                      status,
+                                      STATUS_LABELS,
+                                    )}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <StatusBadge status={request.status} />
+                            )}
 
                             {updating && (
                               <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-gray-400">
@@ -1503,6 +1537,10 @@ export default function AdminDonationRequestsTable({
         <ViewRequestModal
           request={viewRequest}
           isOwner={isOwnRequest(viewRequest, adminEmail)}
+          permittedNextStatuses={getPermittedNextStatuses(viewRequest, {
+            email: adminEmail,
+            role: viewerRole,
+          })}
           refreshing={viewRefreshing}
           updatingStatus={updatingStatusId === viewRequest._id}
           onClose={() => setViewId(null)}

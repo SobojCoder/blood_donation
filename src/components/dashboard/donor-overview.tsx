@@ -463,7 +463,7 @@ export default function DonorOverview() {
 
           <div className="border-t border-gray-100 px-5 py-4 sm:px-6">
             <Link
-              href="/dashboard/my-donation-requests"
+              href="/dashboard/donor/requests"
               className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
             >
               View My All Requests

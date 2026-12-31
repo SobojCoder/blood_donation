@@ -36,7 +36,7 @@ export const FEATURES: FeatureItem[] = [
     title: "Create Donation Request",
     description:
       "Post a request with recipient details, blood group, hospital, and donation date.",
-    href: "/dashboard/donor/create-donation-request",
+    href: "/create-donation-request",
   },
   {
     icon: ListChecks,

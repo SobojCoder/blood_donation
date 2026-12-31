@@ -138,7 +138,7 @@ export default function Footer() {
               {[
                 ["Home", "/"],
                 ["About Us", "/about"],
-                ["Find Blood Donors", "/donors"],
+                ["Donation Requests", "/donation-requests"],
                 ["Create Donation Request", "/create-donation-request"],
                 ["Contact Us", "/contact"],
               ].map(([label, href]) => (

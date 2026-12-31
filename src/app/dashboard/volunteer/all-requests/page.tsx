@@ -17,5 +17,11 @@ export default function VolunteerAllRequestsPage() {
   // DashboardShell handles unauthenticated and wrong-role redirects.
   if (!adminEmail || session?.user?.role !== "volunteer") return null;
 
-  return <AdminDonationRequestsTable adminEmail={adminEmail} canDelete={false} />;
+  return (
+    <AdminDonationRequestsTable
+      adminEmail={adminEmail}
+      viewerRole="volunteer"
+      canDelete={false}
+    />
+  );
 }

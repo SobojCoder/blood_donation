@@ -12,21 +12,29 @@ import {
   Inbox,
   Plus,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { authClient } from "@/lib/auth/auth-client";
 import {
   getDonationRequests,
   type DonationRequest,
 } from "@/lib/api/donation-requests";
-import { updateDonationRequestStatus } from "@/lib/action/donation-requests";
+import {
+  deleteDonationRequest,
+  updateDonationRequestStatus,
+} from "@/lib/action/donation-requests";
+import {
+  getPermittedNextStatuses,
+  isRequestOwner,
+} from "@/lib/donation-request-permissions";
 import DonationRequestsTable, {
-  NEXT_STATUSES,
   STATUS_FILTERS,
   STATUS_LABELS,
   type DonationRequestStatus,
   type DonationStatusFilter,
   type DonationsTab,
 } from "@/components/dashboard/donation-requests-table";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineErrorBanner } from "@/components/ui/error-state";
 import { TableSkeleton } from "@/components/ui/skeleton";
@@ -42,6 +50,7 @@ function dedupeRequests(requests: DonationRequest[]) {
 export default function MyDonationsPage() {
   const { data: session, isPending } = authClient.useSession();
   const email = session?.user.email;
+  const role = session?.user.role;
 
   const [createdRequests, setCreatedRequests] = useState<DonationRequest[]>(
     [],
@@ -57,6 +66,10 @@ export default function MyDonationsPage() {
     useState<DonationStatusFilter>("all");
   const [page, setPage] = useState(1);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DonationRequest | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!email) return;
@@ -132,22 +145,19 @@ export default function MyDonationsPage() {
   ) {
     if (!email) return;
 
-    const currentRequest = willDonateRequests.find((item) => item._id === id);
+    const activeList =
+      activeTab === "created" ? createdRequests : willDonateRequests;
+    const currentRequest = activeList.find((item) => item._id === id);
 
     if (!currentRequest) return;
 
-    if (!NEXT_STATUSES[currentRequest.status].includes(status)) {
-      toast.error("This status change is not allowed.");
-      return;
-    }
+    const allowedStatuses = getPermittedNextStatuses(currentRequest, {
+      email,
+      role,
+    });
 
-    if (
-      currentRequest.responderEmail?.trim().toLowerCase() !==
-      email.trim().toLowerCase()
-    ) {
-      toast.error(
-        "Only the donor who agreed to this request can update its status.",
-      );
+    if (!allowedStatuses.includes(status)) {
+      toast.error("This status change is not allowed for your account.");
       return;
     }
 
@@ -157,7 +167,11 @@ export default function MyDonationsPage() {
     try {
       const updatedRequest = await updateDonationRequestStatus(id, status);
 
-      if (currentRequest.status === "inprogress" && status === "pending") {
+      if (
+        activeTab === "willDonate" &&
+        currentRequest.status === "inprogress" &&
+        status === "pending"
+      ) {
         setWillDonateRequests((previous) =>
           previous.filter((item) => item._id !== id),
         );
@@ -165,6 +179,9 @@ export default function MyDonationsPage() {
           "Your donation commitment was canceled. The request is available for other donors again.",
         );
       } else {
+        setCreatedRequests((previous) =>
+          previous.map((item) => (item._id === id ? updatedRequest : item)),
+        );
         setWillDonateRequests((previous) =>
           previous.map((item) => (item._id === id ? updatedRequest : item)),
         );
@@ -176,8 +193,59 @@ export default function MyDonationsPage() {
           ? updateError.message
           : "Failed to update donation request status.";
       setError(message);
+      toast.error(message);
     } finally {
       setUpdatingId(null);
+    }
+  }
+
+  function handleDeleteRequest(request: DonationRequest) {
+    if (!email || !isRequestOwner(request, email)) {
+      toast.error("You can only delete your own donation requests.");
+      return;
+    }
+
+    if (activeTab !== "created") {
+      toast.error(
+        "You can only delete requests that you created, not requests you agreed to donate to.",
+      );
+      return;
+    }
+
+    setDeleteTarget(request);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget || deleting || !email) return;
+
+    if (!isRequestOwner(deleteTarget, email)) {
+      toast.error("You can only delete your own donation requests.");
+      setDeleteTarget(null);
+      return;
+    }
+
+    setDeleting(true);
+    setError("");
+
+    try {
+      await deleteDonationRequest(deleteTarget._id);
+      setCreatedRequests((previous) =>
+        previous.filter((item) => item._id !== deleteTarget._id),
+      );
+      setWillDonateRequests((previous) =>
+        previous.filter((item) => item._id !== deleteTarget._id),
+      );
+      setDeleteTarget(null);
+      toast.success("Donation request permanently deleted.");
+    } catch (deleteError) {
+      const message =
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Failed to delete donation request.";
+      setError(message);
+      toast.error(message);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -395,8 +463,11 @@ export default function MyDonationsPage() {
             <DonationRequestsTable
               requests={visibleRequests}
               tab={activeTab}
+              viewerEmail={email}
+              viewerRole={role}
               updatingId={updatingId}
               onStatusChange={handleStatusChange}
+              onDelete={handleDeleteRequest}
             />
 
             <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
@@ -438,6 +509,32 @@ export default function MyDonationsPage() {
           </>
         )}
       </div>
+
+      {deleteTarget && (
+        <ConfirmationDialog
+          titleId="delete-donor-request-title"
+          title="Delete Donation Request?"
+          description={
+            <>
+              Are you sure you want to permanently delete the donation request
+              for{" "}
+              <span className="font-bold text-gray-800">
+                {deleteTarget.recipientName}
+              </span>
+              ? This action cannot be undone.
+            </>
+          }
+          confirmLabel="Delete Permanently"
+          loadingLabel="Deleting..."
+          icon={Trash2}
+          tone="danger"
+          loading={deleting}
+          onCancel={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
+          onConfirm={handleConfirmDelete}
+        />
+      )}
     </div>
   );
 }

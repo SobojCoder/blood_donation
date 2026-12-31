@@ -55,6 +55,7 @@ export default function Navbar() {
   const dashboardHref = `/dashboard/${
     isDashboardRole(user?.role) ? user.role : "donor"
   }`;
+  const profileHref = `${dashboardHref}/profile`;
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-100 bg-white">
@@ -92,7 +93,7 @@ export default function Navbar() {
         {/* Desktop Buttons */}
         <div className="hidden items-center gap-3 lg:flex">
           <Link
-            href="/dnation-requests"
+            href="/donation-requests"
             className="flex items-center gap-2 rounded-2xl bg-rose-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-rose-200 transition hover:-translate-y-0.5 hover:bg-rose-700"
           >
             <Droplet size={19} fill="white" />
@@ -147,7 +148,7 @@ export default function Navbar() {
                     </div>
 
                     <BaseMenu.LinkItem
-                      render={<Link href={`/dashboard/${user.role}/profile`} />}
+                      render={<Link href={profileHref} />}
                       closeOnClick
                       className={menuItemClass}
                     >
@@ -250,7 +251,7 @@ export default function Navbar() {
             {user && (
               <>
                 <Link
-                  href="/profile"
+                  href={profileHref}
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center gap-2.5 rounded-xl px-4 py-3 font-semibold text-gray-700 transition hover:bg-rose-50 hover:text-rose-600"
                 >

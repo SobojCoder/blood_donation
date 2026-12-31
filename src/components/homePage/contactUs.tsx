@@ -20,6 +20,7 @@ import {
   SuccessMessage,
 } from "@/components/ui/messages";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { submitContactMessage } from "@/lib/api/contact";
 
 type ContactFieldName = "name" | "email" | "phone" | "subject" | "message";
 type ContactFieldErrors = Partial<Record<ContactFieldName, string>>;
@@ -86,6 +87,10 @@ export default function ContactSection() {
     }
     if (!message) {
       nextFieldErrors.message = "Please write a message.";
+    } else if (message.length < 5) {
+      nextFieldErrors.message = "Message must be at least 5 characters.";
+    } else if (message.length > 2000) {
+      nextFieldErrors.message = "Message must be 2000 characters or fewer.";
     }
 
     if (Object.keys(nextFieldErrors).length > 0) {
@@ -100,8 +105,16 @@ export default function ContactSection() {
     setLoading(true);
 
     try {
-      // Connect your backend API here
-      setSuccess("Your message has been submitted successfully!");
+      await submitContactMessage({
+        name,
+        email,
+        phone,
+        subject,
+        message,
+      });
+      setSuccess(
+        "Your message has been submitted successfully! We will get back to you soon.",
+      );
       setFormData({
         name: "",
         email: "",
@@ -109,8 +122,12 @@ export default function ContactSection() {
         subject: "",
         message: "",
       });
-    } catch {
-      setError("Something went wrong. Please try again.");
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error && submitError.message
+          ? submitError.message
+          : "Something went wrong. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -390,6 +407,7 @@ export default function ContactSection() {
                       type="text"
                       name="name"
                       required
+                      maxLength={120}
                       value={formData.name}
                       onChange={handleChange}
                       placeholder="Enter your full name"
@@ -426,6 +444,7 @@ export default function ContactSection() {
                       type="email"
                       name="email"
                       required
+                      maxLength={254}
                       value={formData.email}
                       onChange={handleChange}
                       placeholder="Enter your email"
@@ -461,6 +480,7 @@ export default function ContactSection() {
                       id="contact-phone"
                       type="tel"
                       name="phone"
+                      maxLength={30}
                       value={formData.phone}
                       onChange={handleChange}
                       placeholder="Enter your phone number"
@@ -531,6 +551,7 @@ export default function ContactSection() {
                       name="message"
                       required
                       rows={5}
+                      maxLength={2000}
                       value={formData.message}
                       onChange={handleChange}
                       placeholder="Write your message here..."

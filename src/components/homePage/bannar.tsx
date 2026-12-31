@@ -43,7 +43,7 @@ export default function HeroSection() {
             </Link>
 
             <Link
-              href="/about"
+              href="/create-donation-request"
               className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-7 py-4 font-bold text-rose-600 transition hover:bg-rose-50"
             >
               <Plus size={20} />

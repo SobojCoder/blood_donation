@@ -235,10 +235,10 @@ export default function SignInForm() {
               </label>
 
               <Link
-                href="/forgot-password"
+                href="/contact"
                 className="font-semibold text-red-600 hover:text-red-700"
               >
-                Forgot password?
+                Need help?
               </Link>
             </div>
 

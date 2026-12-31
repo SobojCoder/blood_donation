@@ -17,5 +17,11 @@ export default function AdminAllRequestsPage() {
   // DashboardShell handles unauthenticated and wrong-role redirects.
   if (!adminEmail || session?.user?.role !== "admin") return null;
 
-  return <AdminDonationRequestsTable adminEmail={adminEmail} canDelete />;
+  return (
+    <AdminDonationRequestsTable
+      adminEmail={adminEmail}
+      viewerRole="admin"
+      canDelete
+    />
+  );
 }
