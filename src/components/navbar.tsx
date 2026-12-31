@@ -92,7 +92,7 @@ export default function Navbar() {
         {/* Desktop Buttons */}
         <div className="hidden items-center gap-3 lg:flex">
           <Link
-            href="/dashboard/donor/create-donation-request"
+            href="/dnation-requests"
             className="flex items-center gap-2 rounded-2xl bg-rose-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-rose-200 transition hover:-translate-y-0.5 hover:bg-rose-700"
           >
             <Droplet size={19} fill="white" />
@@ -147,7 +147,7 @@ export default function Navbar() {
                     </div>
 
                     <BaseMenu.LinkItem
-                      render={<Link href="/profile" />}
+                      render={<Link href={`/dashboard/${user.role}/profile`} />}
                       closeOnClick
                       className={menuItemClass}
                     >
@@ -269,7 +269,7 @@ export default function Navbar() {
             )}
 
             <Link
-              href="/donate"
+              href="/donation-requests"
               onClick={() => setMenuOpen(false)}
               className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-3.5 font-bold text-white"
             >

@@ -26,7 +26,7 @@ import UserAvatar from "@/components/user-avatar";
 import {
   isDashboardRole,
   ROLE_META,
-  roleFromPathname,
+  roleSegmentFromPathname,
   type DashboardRole,
 } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
@@ -45,10 +45,8 @@ const NAV: Record<DashboardRole, NavItem[]> = {
   ],
   volunteer: [
     { label: "Overview", href: "/dashboard/volunteer", icon: LayoutDashboard },
-    { label: "Assigned Requests", href: "/dashboard/volunteer/assigned-requests", icon: ClipboardList },
+    { label: "Assigned Requests", href: "/dashboard/volunteer/create-donation-request", icon: ClipboardList },
     { label: "All Requests", href: "/dashboard/volunteer/all-requests", icon: ClipboardList },
-    { label: "Donation Camps", href: "/dashboard/volunteer/camps", icon: MapPin },
-    { label: "Schedule", href: "/dashboard/volunteer/schedule", icon: CalendarDays },
     { label: "My Funding History", href: "/dashboard/volunteer/funding-history", icon: History },
     { label: "Profile", href: "/dashboard/volunteer/profile", icon: User },
   ],
@@ -196,7 +194,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const sessionRole = isDashboardRole(session?.user?.role)
     ? session.user.role
     : "donor";
-  const role = roleFromPathname(pathname, sessionRole);
+  const pathRole = roleSegmentFromPathname(pathname);
+  const roleMismatch = Boolean(
+    session?.user && pathRole && pathRole !== sessionRole,
+  );
+  const role = sessionRole;
   const meta = ROLE_META[role];
   const user = session?.user;
   const activeItem = NAV[role].find((item) =>
@@ -206,8 +208,13 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isPending && !user) {
       router.replace(`/sign-in?callbackUrl=${encodeURIComponent(pathname)}`);
+      return;
     }
-  }, [isPending, user, pathname, router]);
+
+    if (!isPending && user && roleMismatch) {
+      router.replace("/forbidden");
+    }
+  }, [isPending, user, pathname, router, roleMismatch]);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -227,7 +234,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     }
   }
 
-  if (!user) {
+  if (!user || roleMismatch) {
     return <DashboardShellSkeleton label="Loading your dashboard..." />;
   }
 

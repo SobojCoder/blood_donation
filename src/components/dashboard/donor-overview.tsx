@@ -13,7 +13,6 @@ import {
   MapPin,
   Pencil,
   Plus,
-  Trash2,
   UserRound,
   X,
 } from "lucide-react";
@@ -23,12 +22,8 @@ import {
   type DonationRequest,
   type DonationRequestStatus,
 } from "@/lib/api/donation-requests";
-import {
-  deleteDonationRequest,
-  updateDonationRequestStatus,
-} from "@/lib/action/donation-requests";
+import { updateDonationRequestStatus } from "@/lib/action/donation-requests";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -102,10 +97,6 @@ export default function DonorOverview() {
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<DonationRequest | null>(
-    null,
-  );
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (isPending || !userEmail) return;
@@ -205,38 +196,6 @@ export default function DonorOverview() {
       );
     } finally {
       setUpdatingId(null);
-    }
-  }
-
-  async function handleDeleteConfirm() {
-    if (!deleteTarget || deleting) return;
-
-    if (
-      normalizeEmail(deleteTarget.requesterEmail) !==
-      normalizeEmail(userEmail)
-    ) {
-      toast.error("You can only delete your own donation requests.");
-      setDeleteTarget(null);
-      return;
-    }
-
-    setDeleting(true);
-
-    try {
-      await deleteDonationRequest(deleteTarget._id);
-      setRequests((previous) =>
-        previous.filter((item) => item._id !== deleteTarget._id),
-      );
-      setDeleteTarget(null);
-      toast.success("Donation request deleted successfully.");
-    } catch (deleteError) {
-      toast.error(
-        deleteError instanceof Error
-          ? deleteError.message
-          : "Failed to delete donation request.",
-      );
-    } finally {
-      setDeleting(false);
     }
   }
 
@@ -492,15 +451,6 @@ export default function DonorOverview() {
                               <Pencil size={16} aria-hidden="true" />
                             </Link>
 
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(item)}
-                              title="Delete"
-                              aria-label={`Delete request for ${item.recipientName}`}
-                              className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-                            >
-                              <Trash2 size={16} aria-hidden="true" />
-                            </button>
                           </div>
                         </div>
                       </td>
@@ -521,31 +471,6 @@ export default function DonorOverview() {
             </Link>
           </div>
         </section>
-      )}
-
-      {deleteTarget && (
-        <ConfirmationDialog
-          titleId="delete-donation-request-title"
-          title="Delete donation request?"
-          description={
-            <>
-              This will permanently delete the donation request for{" "}
-              <span className="font-bold text-gray-800">
-                {deleteTarget.recipientName}
-              </span>
-              . This action cannot be undone.
-            </>
-          }
-          confirmLabel="Delete Request"
-          loadingLabel="Deleting..."
-          icon={Trash2}
-          tone="danger"
-          loading={deleting}
-          onCancel={() => {
-            if (!deleting) setDeleteTarget(null);
-          }}
-          onConfirm={handleDeleteConfirm}
-        />
       )}
     </div>
   );

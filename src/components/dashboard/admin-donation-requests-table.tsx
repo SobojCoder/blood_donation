@@ -282,7 +282,6 @@ function EditRequestModal({
           ? updateError.message
           : "Failed to update donation request.";
       setError(message);
-      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -862,8 +861,10 @@ function ViewRequestModal({
 
 export default function AdminDonationRequestsTable({
   adminEmail,
+  canDelete = true,
 }: {
   adminEmail: string;
+  canDelete?: boolean;
 }) {
   const [requests, setRequests] = useState<DonationRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1065,7 +1066,7 @@ export default function AdminDonationRequestsTable({
   }
 
   async function handleDelete() {
-    if (!deleteRequest || deleting) return;
+    if (!canDelete || !deleteRequest || deleting) return;
 
     setDeleting(true);
 
@@ -1098,8 +1099,9 @@ export default function AdminDonationRequestsTable({
             Donation Requests
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            Manage all users&apos; donation requests. View details, update
-            statuses, edit your own requests, and delete requests permanently.
+            {canDelete
+              ? "Manage all users' donation requests. View details, update statuses, edit your own requests, and delete requests permanently."
+              : "View donation requests, check details, and update statuses where permitted."}
           </p>
         </div>
 
@@ -1430,15 +1432,17 @@ export default function AdminDonationRequestsTable({
                               </button>
                             </span>
 
-                            <button
-                              type="button"
-                              onClick={() => setDeleteId(request._id)}
-                              title="Delete permanently"
-                              aria-label={`Delete donation request for ${request.recipientName}`}
-                              className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteId(request._id)}
+                                title="Delete permanently"
+                                aria-label={`Delete donation request for ${request.recipientName}`}
+                                className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1520,7 +1524,7 @@ export default function AdminDonationRequestsTable({
       )}
 
       {/* Delete confirmation */}
-      {deleteRequest && (
+      {canDelete && deleteRequest && (
         <ConfirmationDialog
           titleId="delete-request-title"
           title="Delete Donation Request?"

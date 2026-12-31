@@ -1,6 +1,4 @@
-
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+import { apiRequest } from "@/lib/api/client";
 
 export type DonationRequestStatus =
   | "pending"
@@ -48,12 +46,6 @@ export type DonationRequestQuery = {
   upazila?: string;
 };
 
-type ApiResponse<T> = {
-  success: boolean;
-  message: string;
-  data: T;
-};
-
 // Get All Donation Requests
 export const getDonationRequests = async (
   query: DonationRequestQuery = {}
@@ -66,35 +58,22 @@ export const getDonationRequests = async (
     }
   });
 
-  const response = await fetch(
-    `${BASE_URL}/donation-requests?${params.toString()}`,
-    {
-      cache: "no-store",
-    }
+  const queryString = params.toString();
+
+  return apiRequest<DonationRequest[]>(
+    `/donation-requests${queryString ? `?${queryString}` : ""}`,
+    { method: "GET" },
+    "Failed to fetch donation requests.",
   );
-
-  const result: ApiResponse<DonationRequest[]> = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Failed to fetch donation requests.");
-  }
-
-  return result.data;
 };
 
 // Get Single Donation Request
 export const getDonationRequestById = async (
   id: string
 ): Promise<DonationRequest> => {
-  const response = await fetch(`${BASE_URL}/donation-requests/${id}`, {
-    cache: "no-store",
-  });
-
-  const result: ApiResponse<DonationRequest> = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Failed to fetch donation request.");
-  }
-
-  return result.data;
+  return apiRequest<DonationRequest>(
+    `/donation-requests/${id}`,
+    { method: "GET" },
+    "Failed to fetch donation request.",
+  );
 };

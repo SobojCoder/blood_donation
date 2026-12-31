@@ -107,7 +107,6 @@ export default function CreateDonationRequestForm() {
 
     if (!session?.user) {
       setSubmitError("Please sign in to create a donation request.");
-      toast.error("Please login first.");
       return;
     }
 
@@ -158,7 +157,6 @@ export default function CreateDonationRequestForm() {
           ? error.message
           : "Failed to create donation request.";
       setSubmitError(message);
-      toast.error(message);
     } finally {
       setLoading(false);
     }

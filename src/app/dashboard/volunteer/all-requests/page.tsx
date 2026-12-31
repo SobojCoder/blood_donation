@@ -14,8 +14,8 @@ export default function VolunteerAllRequestsPage() {
     );
   }
 
-  // DashboardShell redirects unauthenticated visitors to sign-in.
-  if (!adminEmail) return null;
+  // DashboardShell handles unauthenticated and wrong-role redirects.
+  if (!adminEmail || session?.user?.role !== "volunteer") return null;
 
-  return <AdminDonationRequestsTable adminEmail={adminEmail} />;
+  return <AdminDonationRequestsTable adminEmail={adminEmail} canDelete={false} />;
 }

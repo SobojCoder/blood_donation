@@ -122,7 +122,7 @@ export default function DonationRequestsPage() {
             </button>
 
             <Link
-              href="/dashboard/donor/create-donation-request"
+              href={`/dashboard/${session?.user.role}/create-donation-request`}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-rose-700"
             >
               <Plus size={18} />

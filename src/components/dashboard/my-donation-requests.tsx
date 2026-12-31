@@ -101,7 +101,6 @@ export default function MyDonationRequests() {
           ? updateError.message
           : "Failed to update donation request status.";
       setError(message);
-      toast.error(message);
     } finally {
       setUpdatingId(null);
     }

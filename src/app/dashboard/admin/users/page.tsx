@@ -12,8 +12,8 @@ export default function AdminUsersPage() {
     return <TableSkeleton rows={6} label="Loading user management..." />;
   }
 
-  // DashboardShell redirects unauthenticated visitors to sign-in.
-  if (!adminEmail) return null;
+  // DashboardShell handles unauthenticated and wrong-role redirects.
+  if (!adminEmail || session?.user?.role !== "admin") return null;
 
   return <AdminUsersTable adminEmail={adminEmail} />;
 }

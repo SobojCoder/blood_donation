@@ -1,12 +1,9 @@
-
+import { apiRequest } from "@/lib/api/client";
 import type {
   DonationRequest,
   DonationRequestStatus,
   BloodGroup,
 } from "@/lib/api/donation-requests";
-
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
 
 export type { BloodGroup };
 
@@ -35,32 +32,21 @@ export type CreateDonationRequest = {
 
 export type UpdateDonationRequest = Partial<CreateDonationRequest>;
 
-type ApiResponse<T> = {
-  success: boolean;
-  message: string;
-  data: T;
-};
-
 // Create Donation Request
 export const createDonationRequest = async (
   payload: CreateDonationRequest
 ): Promise<DonationRequest> => {
-  const response = await fetch(`${BASE_URL}/donation-requests`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
+  return apiRequest<DonationRequest>(
+    "/donation-requests",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
     },
-    credentials: "include",
-    body: JSON.stringify(payload),
-  });
-
-  const result: ApiResponse<DonationRequest> = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Failed to create donation request.");
-  }
-
-  return result.data;
+    "Failed to create donation request.",
+  );
 };
 
 // Update Donation Request Status
@@ -68,25 +54,17 @@ export const updateDonationRequestStatus = async (
   id: string,
   status: DonationRequestStatus
 ): Promise<DonationRequest> => {
-  const response = await fetch(
-    `${BASE_URL}/donation-requests/${id}/status`,
+  return apiRequest<DonationRequest>(
+    `/donation-requests/${id}/status`,
     {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
       },
-      credentials: "include",
       body: JSON.stringify({ status }),
-    }
+    },
+    "Failed to update donation status.",
   );
-
-  const result: ApiResponse<DonationRequest> = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Failed to update donation status.");
-  }
-
-  return result.data;
 };
 
 // Edit Donation Request
@@ -94,38 +72,26 @@ export const updateDonationRequest = async (
   id: string,
   payload: UpdateDonationRequest
 ): Promise<DonationRequest> => {
-  const response = await fetch(`${BASE_URL}/donation-requests/${id}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
+  return apiRequest<DonationRequest>(
+    `/donation-requests/${id}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
     },
-    credentials: "include",
-    body: JSON.stringify(payload),
-  });
-
-  const result: ApiResponse<DonationRequest> = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Failed to update donation request.");
-  }
-
-  return result.data;
+    "Failed to update donation request.",
+  );
 };
 
 // Permanently Delete Donation Request
 export const deleteDonationRequest = async (
   id: string
 ): Promise<DonationRequest> => {
-  const response = await fetch(`${BASE_URL}/donation-requests/${id}`, {
-    method: "DELETE",
-    credentials: "include",
-  });
-
-  const result: ApiResponse<DonationRequest> = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Failed to delete donation request.");
-  }
-
-  return result.data;
+  return apiRequest<DonationRequest>(
+    `/donation-requests/${id}`,
+    { method: "DELETE" },
+    "Failed to delete donation request.",
+  );
 };

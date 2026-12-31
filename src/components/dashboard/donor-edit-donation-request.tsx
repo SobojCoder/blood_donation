@@ -250,7 +250,6 @@ export default function DonorEditDonationRequest({
           ? updateError.message
           : "Failed to update donation request.";
       setSubmitError(message);
-      toast.error(message);
     } finally {
       setSaving(false);
     }

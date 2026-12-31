@@ -6,12 +6,18 @@ export function isDashboardRole(value: unknown): value is DashboardRole {
   return value === "admin" || value === "donor" || value === "volunteer";
 }
 
+export function roleSegmentFromPathname(
+  pathname: string,
+): DashboardRole | null {
+  const segment = pathname.split("/")[2];
+  return isDashboardRole(segment) ? segment : null;
+}
+
 export function roleFromPathname(
   pathname: string,
   fallback: DashboardRole = "donor",
 ): DashboardRole {
-  const segment = pathname.split("/")[2];
-  return isDashboardRole(segment) ? segment : fallback;
+  return roleSegmentFromPathname(pathname) ?? fallback;
 }
 
 type RoleMeta = {

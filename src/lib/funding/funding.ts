@@ -1,5 +1,4 @@
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+import { apiFetch, ApiError } from "@/lib/api/client";
 
 // Stripe account settles in USD, so the frontend displays and sends USD too.
 export const FUNDING_CURRENCY = "USD";
@@ -41,13 +40,10 @@ type DataResponse<T> = ApiResponse & {
   data?: T;
 };
 
-export class FundingApiError extends Error {
-  status: number;
-
+export class FundingApiError extends ApiError {
   constructor(message: string, status: number) {
-    super(message);
+    super(message, status);
     this.name = "FundingApiError";
-    this.status = status;
   }
 }
 
@@ -56,40 +52,20 @@ async function fundingRequest<T extends ApiResponse>(
   init: RequestInit,
   fallbackMessage: string,
 ): Promise<T> {
-  let response: Response;
-
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      cache: "no-store",
-      credentials: "include",
-      ...init,
-    });
-  } catch {
+    return await apiFetch<T>(path, init, fallbackMessage);
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw new FundingApiError(error.message, error.status);
+    }
+
     throw new FundingApiError(
-      "Unable to reach the server. Please check your connection and try again.",
+      error instanceof Error
+        ? error.message
+        : "Unable to reach the server. Please check your connection and try again.",
       0,
     );
   }
-
-  let result: T;
-
-  try {
-    result = (await response.json()) as T;
-  } catch {
-    throw new FundingApiError(
-      response.ok ? "Unexpected response from the server." : fallbackMessage,
-      response.status,
-    );
-  }
-
-  if (!response.ok || !result.success) {
-    throw new FundingApiError(
-      result.message || fallbackMessage,
-      response.status,
-    );
-  }
-
-  return result;
 }
 
 export const getAllFundings = async (): Promise<FundingRecord[]> => {

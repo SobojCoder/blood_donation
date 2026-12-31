@@ -5,10 +5,25 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 const client = new MongoClient(process.env.BETTER_AUTH_DB_URL  as string);
 const db = client.db("Blood_Donation");
 
+const authBaseUrl = process.env.BETTER_AUTH_URL || "http://localhost:3000";
+const useSecureCookies =
+  authBaseUrl.startsWith("https://") ||
+  (!authBaseUrl.startsWith("http://") &&
+    process.env.NODE_ENV === "production");
+
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
   }),
+  advanced: {
+    useSecureCookies,
+    defaultCookieAttributes: {
+      httpOnly: true,
+      sameSite: useSecureCookies ? "none" : "lax",
+      secure: useSecureCookies,
+      path: "/",
+    },
+  },
    emailAndPassword: { 
     enabled: true, 
   }, 

@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import { ArrowRight, Heart, Droplet, Plus } from "lucide-react";
+import { ArrowRight, Heart, Plus } from "lucide-react";
 
 export default function HeroSection() {
   return (

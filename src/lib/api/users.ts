@@ -1,5 +1,4 @@
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+import { apiRequest } from "@/lib/api/client";
 
 export type UserRole = "donor" | "admin" | "volunteer";
 export type UserStatus = "active" | "blocked";
@@ -24,12 +23,6 @@ export type UserQuery = {
   status?: UserStatus;
 };
 
-type ApiResponse<T> = {
-  success: boolean;
-  message: string;
-  data: T;
-};
-
 // Get All Users
 export const getUsers = async (
   query: UserQuery = {}
@@ -43,19 +36,10 @@ export const getUsers = async (
   });
 
   const queryString = params.toString();
-  const response = await fetch(
-    `${BASE_URL}/users${queryString ? `?${queryString}` : ""}`,
-    {
-      cache: "no-store",
-      credentials: "include",
-    }
+
+  return apiRequest<ManagedUser[]>(
+    `/users${queryString ? `?${queryString}` : ""}`,
+    { method: "GET" },
+    "Failed to fetch users.",
   );
-
-  const result: ApiResponse<ManagedUser[]> = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || "Failed to fetch users.");
-  }
-
-  return result.data;
 };
